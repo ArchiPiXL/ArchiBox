@@ -34,3 +34,4 @@ Append an entry here when landing a milestone or crate:
 | 2026-11-27 | **ArchiPiXL** | **Phase 7**: Added 100% safe Linux Vulkan Wayland/X11 window swapchain (`cp_vk_sys::window` via `winit` + `wgpu` surface) and `task window` launcher. |
 | 2026-11-27 | **ArchiPiXL** | **Phase 8**: Zero-panic `PE64` (`PE32+` AMD64) section/import parser (`cp-pe`), GFX10 `EXP` → validated `VS`/`PS` SPIR-V 1.6 lowering (`cp-ir`), and RGB gradient triangle + live FPS counter in `task window`. |
 | 2026-11-27 | **ArchiPiXL** | **Phase 9**: `inspect-pe` CLI (`task pe`) with HLE DLL import matching and end-to-end raw GFX10 `EXP` pixel shader compiled & rendered live on RTX 4090M (`task window:gfx10`). |
+| 2026-11-27 | **ArchiPiXL** | **Phase 10**: Validated `task pe` against a real 120 MB console PE64 executable (68 DLLs / 587 symbols) and wired `PE64 → PatchRegistry → HostBridge → GpuEngine` (`cp_gpu::boot`) verified live on RTX 4090M. |

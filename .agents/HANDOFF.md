@@ -74,3 +74,9 @@ Read the ADRs below before proposing structural changes so settled decisions are
   - `9A`: `HleLibrary::from_dll_name` + `clean-port inspect-pe` (`task pe`) showing PE64 sections and HLE DLL import matches.
   - `9B`: End-to-end raw GFX10 `EXP` pixel shader compiled on the fly (`cp-gfx10 → cp-ir → SPIR-V 1.6 → spirv-val → Vulkan`), verified both in live RTX 4090M readback (`render_pass_spec`) and live window (`task window:gfx10`).
 - **Gate:** `task verify` PASS (`57/57` tests, `0` clippy warnings, `93` files / `0` `garde-fou` violations, `0` `unsafe` blocks).
+
+### 2026-11-27 — Phase 10 (Real PE64 Validation & `PE64 → HostBridge → GpuEngine` Boot Loop)
+- **Completed:**
+  - Verified `task pe` on a real 120 MB retail console PE64 binary: 10 sections, 68 DLLs (587 symbols), matching `xmem.dll` (12), `d3d12_xs.dll` (3), and `xg_xs.dll` (2).
+  - Implemented `cp_gpu::boot::run_boot_session` wiring `Pe64Image → PatchRegistry → HostBridge → GpuEngine` end-to-end, verified live on RTX 4090M (`boot_loop_spec`).
+- **Gate:** `task verify` PASS (`58/58` tests, `0` clippy warnings, `95` files / `0` `garde-fou` violations, `0` `unsafe` blocks).

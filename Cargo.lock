@@ -389,6 +389,8 @@ dependencies = [
  "cp-gfx10",
  "cp-hle",
  "cp-ir",
+ "cp-patches",
+ "cp-pe",
  "cp-spirv",
  "cp-vk-sys",
 ]

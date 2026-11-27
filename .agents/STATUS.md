@@ -2,7 +2,7 @@
 
 - **Last Verified:** 2026-11-27
 - **Target Primary Host:** CachyOS Linux, Intel Core i9-13900HX, NVIDIA RTX 4090 Laptop (Ada Lovelace / Wave32 / 16 GB VRAM), 30 GiB RAM
-- **Gate Status:** `task verify` **PASS** (`57/57` tests, `0` clippy warnings, `93` files / `0` `garde-fou` violations, `0` `unsafe` blocks)
+- **Gate Status:** `task verify` **PASS** (`58/58` tests, `0` clippy warnings, `95` files / `0` `garde-fou` violations, `0` `unsafe` blocks)
 
 ## Crate Inventory (15 Crates)
 
@@ -20,7 +20,7 @@
 | `cp-mem` | 64 KiB dirty-page bitset coalescer + LRU `BudgetPool` | 2 | — |
 | `cp-patches` | Atomic, byte-verified `"porting, not emulating"` patch registry | 1 | — |
 | `cp-hle` | Pure `VirtualFs`, `XMemArena`, `ThinCommandList`, and 5-DLL `HostBridge` | 4 | — |
-| `cp-gpu` | End-to-end `GpuEngine` (Compute + Graphics + raw GFX10 `EXP` PS live GPU) | 3 | **RTX 4090M live** |
+| `cp-gpu` | End-to-end `GpuEngine` + `PE64→HostBridge→Vulkan` `BootSession` | 4 | **RTX 4090M live** |
 | `cp-vk-sys` | 100% safe Vulkan compute, offscreen render pass & `winit` swapchain window | 2 | **RTX 4090M live** |
 | `cp-cli` | Native Linux CLI (`profile`, `bridge`, `pe`, `window`, `window:gfx10`, `*-corpus`) | 0 | Real `SGD5` corpus |
 
@@ -32,3 +32,4 @@
 | Native GFX10 stage programs | **26,698** (`Wave64 = 24,036`, `Wave32 = 2,662`) | `task corpus` |
 | Full GFX10 decode + CFG build | **44,386,798 insts**, **2,299,689 blocks**, **129,122 loops** in **522.6 ms** (`0` failures) | `task decode` |
 | Full GFX10 → IR → SPIR-V 1.6 compile | **26,698 / 26,698 (100.00%)**, **343.17M SPIR-V words** in **963.9 ms** (`0` failures, `107/107` `spirv-val` valid) | `task compile` |
+| Retail console PE64 executable parse | **10 sections**, **68 DLLs (587 symbols)**, **3 HLE matches** (`xmem`, `d3d12_xs`, `xg_xs`) | `task pe` |
