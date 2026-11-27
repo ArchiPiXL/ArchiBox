@@ -16,8 +16,14 @@ pub enum Capability {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum ExecutionModel {
+    /// Vertex shader (`Vertex`).
+    Vertex = 0,
+    /// Fragment / pixel shader (`Fragment`).
+    Fragment = 4,
     /// Compute shader (`GLCompute`).
     GlCompute = 5,
+    /// Mesh shader (`MeshEXT`).
+    MeshExt = 5365,
 }
 
 /// SPIR-V instruction opcodes used by `clean-port`.
@@ -42,6 +48,8 @@ pub enum Op {
     TypeFloat = 22,
     /// `OpTypeVector`
     TypeVector = 23,
+    /// `OpTypeArray`
+    TypeArray = 28,
     /// `OpTypeRuntimeArray`
     TypeRuntimeArray = 29,
     /// `OpTypeStruct`
@@ -52,6 +60,8 @@ pub enum Op {
     TypeFunction = 33,
     /// `OpConstant`
     Constant = 43,
+    /// `OpConstantComposite`
+    ConstantComposite = 44,
     /// `OpFunction`
     Function = 54,
     /// `OpFunctionEnd`

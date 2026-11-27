@@ -199,6 +199,7 @@ dependencies = [
  "cp-gfx10",
  "cp-ir",
  "cp-pe",
+ "cp-spirv",
  "rayon",
 ]
 
@@ -236,6 +237,7 @@ dependencies = [
  "cp-config",
  "cp-hle",
  "cp-ir",
+ "cp-spirv",
  "cp-vk-sys",
 ]
 

@@ -61,6 +61,10 @@ impl LowerCtx {
         self.ids.get(id.0 as usize).copied().map_or(0, |s| s.0)
     }
 
+    pub(crate) fn emit_nop_slot(&mut self) {
+        self.ids.push(Id(0));
+    }
+
     fn emit_binop(&mut self, ty: Id, op: Op, lhs: ValueId, rhs: ValueId) -> Id {
         let res = self.module.fresh_id();
         let (a, b) = (self.val(lhs), self.val(rhs));
@@ -196,11 +200,13 @@ pub fn emit_spirv(program: &IrProgram) -> Vec<u32> {
         .any(|op| matches!(op, IrOp::LaneId | IrOp::LoadU32(_) | IrOp::StoreU32(_, _)));
     let mut ctx = LowerCtx::new_with_io(program.local_size, needs_io);
     for &op in &program.ops {
-        ctx.emit_op(op);
+        if op == IrOp::Return {
+            ctx.emit_nop_slot();
+        } else {
+            ctx.emit_op(op);
+        }
     }
-    if program.ops.last() != Some(&IrOp::Return) {
-        ctx.module.emit_code(Op::Return, &[]);
-    }
+    ctx.module.emit_code(Op::Return, &[]);
     ctx.module.emit_code(Op::FunctionEnd, &[]);
     ctx.module.finish()
 }

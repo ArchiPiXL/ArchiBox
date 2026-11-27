@@ -5,20 +5,18 @@ Always claim an issue before editing its target crate(s).
 
 ## Active Backlog
 
-### [OPEN] CP-001 — Expand `cp-ir` Lifter to `SMEM`, `MUBUF`, `VOPC`, `SOPC`, and `EXEC` Masks
+### [DONE] CP-001 — Expand `cp-ir` Lifter to `SMEM`, `MUBUF`, `VOPC`, `SOPC`, and `EXEC` Masks
 - **Priority:** P0 | **Crates:** `cp-ir`, `cp-spirv`, `cp-cli`
-- **Goal:** Lift scalar/vector comparisons (`SOPC`/`VOPC`), `s_and_saveexec_*` lane-mask tracking, `SMEM` root constant loads, and `MUBUF` buffer loads/stores; add `task compile` to measure real console `SGD5` corpus → `spirv-val` compile %.
-- **Acceptance:** TDD specs for each encoding + `task verify` green + corpus compile report printed.
+- **Result:** Implemented `lift_mem.rs` (`SMEM`, `MUBUF`, `MTBUF`, `MIMG`, `DS`, `FLAT`, `VINTRP`, `EXP`), `lift_cmp.rs` (`SOPC`, `VOPC`, `VOP3P`), `EXEC` mask tracking (`s_and_saveexec_*`), typed `BitcastF32`/`BitcastU32` register coercion, and `task compile`. Real corpus compiles **26,688 / 26,698 (99.96%)** in **893.6 ms** with **107/107** `spirv-val` sample valid.
 
 ### [OPEN] CP-002 — Irreducible CFG Block-Dispatcher Fallback in `cp-ir::structurize`
 - **Priority:** P1 | **Crates:** `cp-ir`
 - **Goal:** Handle non-nested loops and multi-entry regions via a single `OpLoopMerge` block-ID state machine so 100% of real console CFGs structurize without exponential code duplication.
 - **Acceptance:** Irreducible CFG TDD spec passes `spirv-val --target-env vulkan1.3`.
 
-### [OPEN] CP-003 — Graphics & Mesh Shader SPIR-V Stages (`VS`, `PS`, `MS`) + Render Pass in `cp-gpu`
+### [IN_PROGRESS] CP-003 — Graphics & Mesh Shader SPIR-V Stages (`VS`, `PS`, `MS`) + Render Pass in `cp-gpu`
 - **Priority:** P1 | **Crates:** `cp-spirv`, `cp-ir`, `cp-gpu`, `cp-vk-sys`
-- **Goal:** Emit `Vertex`, `Fragment`, and `MeshEXT` SPIR-V entry points + offscreen render target verification on RTX 4090M.
-- **Acceptance:** Live GPU render-pass test outputs expected RGBA pixels.
+- **Progress:** `Vertex` + `Fragment` SPIR-V 1.6 emission (`cp_spirv::graphics`), offscreen Vulkan `Rgba8Unorm` render pass (`cp_vk_sys::render`, `GpuEngine::render_triangle`), and live RTX 4090M 64×64 triangle readback TDD spec (`render_pass_spec`) **PASSING**. Remaining: `MeshEXT` (`MS`) shader stage lowering.
 
 ### [OPEN] CP-004 — BCPack (rANS BC1–BC7) Decoder & 64 KiB Macro-Tile Detiler
 - **Priority:** P2 | **Crates:** `cp-formats`

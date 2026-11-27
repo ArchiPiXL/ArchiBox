@@ -1,5 +1,7 @@
-//! Pure GFX10-to-SSA lifter state and top-level dispatch.
+//! Pure GFX10-to-SSA lifter state and top-level dispatch with typed bitcast coercion.
 
+use crate::lift_cmp::{lift_sopc, lift_vop3p, lift_vopc};
+use crate::lift_mem::lift_mem;
 use crate::lift_scalar::{lift_sop1, lift_sop2, lift_sopk, lift_sopp};
 use crate::lift_vector::{lift_vop1, lift_vop2, lift_vop3};
 use crate::operand::SrcOperand;
@@ -10,8 +12,11 @@ use std::collections::BTreeMap;
 #[derive(Debug, Default)]
 pub(crate) struct LiftState {
     pub(crate) ops: Vec<IrOp>,
-    pub(crate) vgprs: BTreeMap<u8, ValueId>,
-    pub(crate) sgprs: BTreeMap<u8, ValueId>,
+    vgprs: BTreeMap<u8, (ValueId, bool)>,
+    sgprs: BTreeMap<u8, (ValueId, bool)>,
+    pub(crate) scc: Option<ValueId>,
+    pub(crate) vcc: Option<ValueId>,
+    pub(crate) exec_mask: Option<ValueId>,
 }
 
 impl LiftState {
@@ -21,30 +26,49 @@ impl LiftState {
         id
     }
 
-    pub(crate) fn read_vgpr(&mut self, reg: u8, is_float: bool) -> ValueId {
-        if let Some(&id) = self.vgprs.get(&reg) {
-            return id;
+    pub(crate) fn write_vgpr(&mut self, reg: u8, id: ValueId, is_float: bool) {
+        self.vgprs.insert(reg, (id, is_float));
+    }
+
+    pub(crate) fn write_sgpr(&mut self, reg: u8, id: ValueId, is_float: bool) {
+        self.sgprs.insert(reg, (id, is_float));
+    }
+
+    pub(crate) fn read_vgpr(&mut self, reg: u8, want_float: bool) -> ValueId {
+        if let Some(&(id, have_float)) = self.vgprs.get(&reg) {
+            return self.coerce(id, have_float, want_float);
         }
-        let zero = self.push_zero(is_float);
-        self.vgprs.insert(reg, zero);
+        let zero = self.push_zero(want_float);
+        self.vgprs.insert(reg, (zero, want_float));
         zero
     }
 
-    pub(crate) fn read_sgpr(&mut self, reg: u8, is_float: bool) -> ValueId {
-        if let Some(&id) = self.sgprs.get(&reg) {
-            return id;
+    pub(crate) fn read_sgpr(&mut self, reg: u8, want_float: bool) -> ValueId {
+        if let Some(&(id, have_float)) = self.sgprs.get(&reg) {
+            return self.coerce(id, have_float, want_float);
         }
-        let zero = self.push_zero(is_float);
-        self.sgprs.insert(reg, zero);
+        let zero = self.push_zero(want_float);
+        self.sgprs.insert(reg, (zero, want_float));
         zero
     }
 
-    pub(crate) fn resolve_src(&mut self, src: SrcOperand, is_float: bool) -> ValueId {
+    pub(crate) fn resolve_src(&mut self, src: SrcOperand, want_float: bool) -> ValueId {
         match src {
-            SrcOperand::Sgpr(reg) => self.read_sgpr(reg, is_float),
-            SrcOperand::Vgpr(reg) => self.read_vgpr(reg, is_float),
-            SrcOperand::Imm32(bits) if is_float => self.push(IrOp::ConstF32(bits)),
+            SrcOperand::Sgpr(reg) => self.read_sgpr(reg, want_float),
+            SrcOperand::Vgpr(reg) => self.read_vgpr(reg, want_float),
+            SrcOperand::Imm32(bits) if want_float => self.push(IrOp::ConstF32(bits)),
             SrcOperand::Imm32(bits) => self.push(IrOp::ConstU32(bits)),
+        }
+    }
+
+    fn coerce(&mut self, id: ValueId, have_float: bool, want_float: bool) -> ValueId {
+        if have_float == want_float {
+            return id;
+        }
+        if want_float {
+            self.push(IrOp::BitcastF32(id))
+        } else {
+            self.push(IrOp::BitcastU32(id))
         }
     }
 
@@ -76,14 +100,29 @@ pub(crate) fn lift_one(state: &mut LiftState, inst: &Instruction) -> Result<(), 
     match inst.encoding {
         Encoding::Sop1 => lift_sop1(state, inst),
         Encoding::Sop2 => lift_sop2(state, inst),
-        Encoding::Sopk => lift_sopk(state, inst),
-        Encoding::Sopp => lift_sopp(state, inst),
+        Encoding::Sopk => {
+            lift_sopk(state, inst);
+            Ok(())
+        }
+        Encoding::Sopc => lift_sopc(state, inst),
+        Encoding::Sopp => {
+            lift_sopp(state, inst);
+            Ok(())
+        }
+        _ => lift_vector_or_mem(state, inst),
+    }
+}
+
+fn lift_vector_or_mem(state: &mut LiftState, inst: &Instruction) -> Result<(), IrError> {
+    match inst.encoding {
         Encoding::Vop1 => lift_vop1(state, inst),
         Encoding::Vop2 => lift_vop2(state, inst),
+        Encoding::Vopc => lift_vopc(state, inst),
         Encoding::Vop3 => lift_vop3(state, inst),
-        _ => Err(IrError {
-            offset: inst.offset,
-            reason: "unsupported GFX10 encoding in lifter",
-        }),
+        Encoding::Vop3p => {
+            lift_vop3p(state, inst);
+            Ok(())
+        }
+        _ => lift_mem(state, inst),
     }
 }

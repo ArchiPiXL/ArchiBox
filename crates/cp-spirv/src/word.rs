@@ -6,6 +6,7 @@ pub(crate) const SPIRV_MAGIC: u32 = 0x0723_0203;
 pub(crate) const SPIRV_VERSION_1_6: u32 = 0x0001_0600;
 pub(crate) const ADDRESSING_LOGICAL: u32 = 0;
 pub(crate) const MEMORY_MODEL_GLSL450: u32 = 1;
+pub(crate) const EXEC_MODE_ORIGIN_UPPER_LEFT: u32 = 7;
 pub(crate) const EXEC_MODE_LOCAL_SIZE: u32 = 17;
 
 /// Appends a SPIR-V instruction (`(word_count << 16) | opcode` + operands).

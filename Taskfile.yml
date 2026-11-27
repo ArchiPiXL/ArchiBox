@@ -40,3 +40,8 @@ tasks:
     desc: Decode all native GFX10 programs in a console shader archive
     cmds:
       - cargo run --release --bin clean-port -- decode-corpus "{{.SHADER_ARCHIVE}}"
+
+  compile:
+    desc: Compile all native GFX10 programs to SPIR-V 1.6 and validate a sample
+    cmds:
+      - cargo run --release --bin clean-port -- compile-corpus "{{.SHADER_ARCHIVE}}"

@@ -2,6 +2,8 @@
 
 pub mod cfg;
 mod lift;
+mod lift_cmp;
+mod lift_mem;
 mod lift_scalar;
 mod lift_vector;
 mod lower_io;

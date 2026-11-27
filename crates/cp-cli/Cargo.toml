@@ -14,6 +14,7 @@ cp-core.workspace = true
 cp-pe.workspace = true
 cp-gfx10.workspace = true
 cp-ir.workspace = true
+cp-spirv.workspace = true
 rayon.workspace = true
 
 [lints]

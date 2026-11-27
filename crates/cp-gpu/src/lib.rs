@@ -74,6 +74,20 @@ impl GpuEngine {
         })
     }
 
+    /// Renders a 3-vertex fullscreen/triangle pass via SPIR-V `VS` + `PS`
+    /// into an offscreen `Rgba8Unorm` target and returns the rendered pixels.
+    ///
+    /// # Errors
+    /// Returns [`VkError`] if graphics pipeline creation or readback fails.
+    pub fn render_triangle(
+        &self,
+        vs_spirv: &[u32],
+        ps_spirv: &[u32],
+        dims: [u32; 2],
+    ) -> Result<Vec<[u8; 4]>, VkError> {
+        self.device.render_triangle_rgba8(vs_spirv, ps_spirv, dims)
+    }
+
     fn compile_or_load(&self, pipeline_id: u64) -> Result<(Vec<u32>, bool), VkError> {
         let program = self.pipelines.get(&pipeline_id).ok_or_else(|| VkError {
             message: format!("unknown pipeline id {pipeline_id}"),

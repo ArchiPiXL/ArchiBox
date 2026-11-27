@@ -2,6 +2,7 @@
 //!
 //! Assembles spec-ordered SPIR-V word streams directly in memory for Vulkan 1.3+.
 
+pub mod graphics;
 mod op;
 mod validate;
 mod word;
@@ -10,8 +11,8 @@ pub use op::{Capability, ExecutionModel, Op};
 pub use validate::validate_vulkan13;
 
 use word::{
-    ADDRESSING_LOGICAL, EXEC_MODE_LOCAL_SIZE, MEMORY_MODEL_GLSL450, SPIRV_MAGIC,
-    SPIRV_VERSION_1_6, encode_string, push_inst,
+    ADDRESSING_LOGICAL, EXEC_MODE_LOCAL_SIZE, EXEC_MODE_ORIGIN_UPPER_LEFT, MEMORY_MODEL_GLSL450,
+    SPIRV_MAGIC, SPIRV_VERSION_1_6, encode_string, push_inst,
 };
 
 /// Strongly typed SPIR-V SSA identifier (`%id`).
@@ -128,4 +129,12 @@ impl ModuleBuilder {
         out.extend_from_slice(&self.functions);
         out
     }
+}
+
+pub(crate) fn emit_origin_upper_left(m: &mut ModuleBuilder, func: Id) {
+    push_inst(
+        &mut m.exec_modes,
+        Op::ExecutionMode,
+        &[func.0, EXEC_MODE_ORIGIN_UPPER_LEFT],
+    );
 }

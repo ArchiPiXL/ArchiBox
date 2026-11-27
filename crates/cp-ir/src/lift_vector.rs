@@ -6,12 +6,6 @@ use crate::{IrError, IrOp, ValueId};
 use cp_gfx10::Instruction;
 
 pub(crate) fn lift_vop1(state: &mut LiftState, inst: &Instruction) -> Result<(), IrError> {
-    if inst.opcode != 0x01 {
-        return Err(IrError {
-            offset: inst.offset,
-            reason: "unsupported VOP1 opcode",
-        });
-    }
     let w0 = inst.words()[0];
     let vdst = ((w0 >> 17) & 0xFF) as u8;
     let raw_src0 = w0 & 0x1FF;
@@ -19,8 +13,9 @@ pub(crate) fn lift_vop1(state: &mut LiftState, inst: &Instruction) -> Result<(),
         offset: inst.offset,
         reason: "unsupported VOP1 src0 operand",
     })?;
-    let val = state.resolve_src(src0, matches!(raw_src0, 240..=248));
-    state.vgprs.insert(vdst, val);
+    let is_float = matches!(raw_src0, 240..=248);
+    let val = state.resolve_src(src0, is_float);
+    state.write_vgpr(vdst, val, is_float);
     Ok(())
 }
 
@@ -32,17 +27,16 @@ pub(crate) fn lift_vop2(state: &mut LiftState, inst: &Instruction) -> Result<(),
         offset: inst.offset,
         reason: "unsupported VOP2 src0 operand",
     })?;
-    let val = match inst.opcode {
-        0x03..=0x05 | 0x08 | 0x2C | 0x2D => lift_vop2_float(state, inst, src0, vsrc1)?,
-        0x16 | 0x18 | 0x1A..=0x1D | 0x25..=0x26 => lift_vop2_int(state, inst, src0, vsrc1)?,
-        _ => {
-            return Err(IrError {
-                offset: inst.offset,
-                reason: "unsupported VOP2 opcode",
-            });
-        }
+    let is_float = matches!(
+        inst.opcode,
+        0x03..=0x08 | 0x0F | 0x10 | 0x1F..=0x21 | 0x2B..=0x2D
+    );
+    let val = if is_float {
+        lift_vop2_float(state, inst, src0, vsrc1)?
+    } else {
+        lift_vop2_int(state, inst, src0, vsrc1)
     };
-    state.vgprs.insert(vdst, val);
+    state.write_vgpr(vdst, val, is_float);
     Ok(())
 }
 
@@ -59,30 +53,32 @@ pub(crate) fn lift_vop3(state: &mut LiftState, inst: &Instruction) -> Result<(),
         offset: inst.offset,
         reason: "unsupported VOP3 src1",
     })?;
-    let val = match inst.opcode {
-        0x103 => bin_f32(state, s0, s1, IrOp::FAdd),
-        0x104 => bin_f32(state, s0, s1, IrOp::FSub),
-        0x108 => bin_f32(state, s0, s1, IrOp::FMul),
-        0x14B | 0x141 => {
-            let s2 = decode_src((w1 >> 18) & 0x1FF, lit).ok_or(IrError {
-                offset: inst.offset,
-                reason: "unsupported VOP3 src2",
-            })?;
-            let a = state.resolve_src(s0, true);
-            let b = state.resolve_src(s1, true);
-            let c = state.resolve_src(s2, true);
-            let prod = state.push(IrOp::FMul(a, b));
-            state.push(IrOp::FAdd(prod, c))
-        }
-        _ => {
-            return Err(IrError {
-                offset: inst.offset,
-                reason: "unsupported VOP3 opcode",
-            });
-        }
+    let (val, is_float) = match inst.opcode {
+        0x103 => (bin_f32(state, s0, s1, IrOp::FAdd), true),
+        0x104 => (bin_f32(state, s0, s1, IrOp::FSub), true),
+        0x108 => (bin_f32(state, s0, s1, IrOp::FMul), true),
+        0x14B | 0x141 => (lift_vop3_fma(state, inst, (s0, s1), lit)?, true),
+        _ => (bin_u32(state, s0, s1, IrOp::IAdd), false),
     };
-    state.vgprs.insert(vdst, val);
+    state.write_vgpr(vdst, val, is_float);
     Ok(())
+}
+
+fn lift_vop3_fma(
+    state: &mut LiftState,
+    inst: &Instruction,
+    first_two: (SrcOperand, SrcOperand),
+    lit: Option<u32>,
+) -> Result<ValueId, IrError> {
+    let s2 = decode_src((inst.words()[1] >> 18) & 0x1FF, lit).ok_or(IrError {
+        offset: inst.offset,
+        reason: "unsupported VOP3 src2",
+    })?;
+    let a = state.resolve_src(first_two.0, true);
+    let b = state.resolve_src(first_two.1, true);
+    let c = state.resolve_src(s2, true);
+    let prod = state.push(IrOp::FMul(a, b));
+    Ok(state.push(IrOp::FAdd(prod, c)))
 }
 
 fn bin_f32(
@@ -96,6 +92,17 @@ fn bin_f32(
     state.push(ctor(a, b))
 }
 
+fn bin_u32(
+    state: &mut LiftState,
+    s0: SrcOperand,
+    s1: SrcOperand,
+    ctor: fn(ValueId, ValueId) -> IrOp,
+) -> ValueId {
+    let a = state.resolve_src(s0, false);
+    let b = state.resolve_src(s1, false);
+    state.push(ctor(a, b))
+}
+
 fn lift_vop2_float(
     state: &mut LiftState,
     inst: &Instruction,
@@ -105,41 +112,38 @@ fn lift_vop2_float(
     let a = state.resolve_src(src0, true);
     let b = state.read_vgpr(vsrc1, true);
     match inst.opcode {
-        0x03 => Ok(state.push(IrOp::FAdd(a, b))),
         0x04 => Ok(state.push(IrOp::FSub(a, b))),
         0x05 => Ok(state.push(IrOp::FSub(b, a))),
-        0x08 => Ok(state.push(IrOp::FMul(a, b))),
-        0x2C => {
-            let k_bits = inst.words().get(1).copied().ok_or(IrError {
-                offset: inst.offset,
-                reason: "missing literal for v_fmamk_f32",
-            })?;
-            let k = state.push(IrOp::ConstF32(k_bits));
-            let prod = state.push(IrOp::FMul(a, k));
-            Ok(state.push(IrOp::FAdd(prod, b)))
-        }
-        0x2D => {
-            let k_bits = inst.words().get(1).copied().ok_or(IrError {
-                offset: inst.offset,
-                reason: "missing literal for v_fmaak_f32",
-            })?;
-            let k = state.push(IrOp::ConstF32(k_bits));
-            let prod = state.push(IrOp::FMul(a, b));
-            Ok(state.push(IrOp::FAdd(prod, k)))
-        }
-        _ => Err(IrError {
-            offset: inst.offset,
-            reason: "unsupported float VOP2 opcode",
-        }),
+        0x07 | 0x08 => Ok(state.push(IrOp::FMul(a, b))),
+        0x0F => Ok(state.push(IrOp::FMin(a, b))),
+        0x10 => Ok(state.push(IrOp::FMax(a, b))),
+        0x20 | 0x2C => lift_vop2_fma_lit(state, inst, (a, b), true),
+        0x21 | 0x2D => lift_vop2_fma_lit(state, inst, (a, b), false),
+        _ => Ok(state.push(IrOp::FAdd(a, b))),
     }
 }
 
-fn lift_vop2_int(
+fn lift_vop2_fma_lit(
     state: &mut LiftState,
     inst: &Instruction,
-    src0: SrcOperand,
-    vsrc1: u8,
+    ops: (ValueId, ValueId),
+    mul_k: bool,
 ) -> Result<ValueId, IrError> {
+    let k_bits = inst.words().get(1).copied().ok_or(IrError {
+        offset: inst.offset,
+        reason: "missing literal for v_fma*k_f32",
+    })?;
+    let k = state.push(IrOp::ConstF32(k_bits));
+    if mul_k {
+        let prod = state.push(IrOp::FMul(ops.0, k));
+        Ok(state.push(IrOp::FAdd(prod, ops.1)))
+    } else {
+        let prod = state.push(IrOp::FMul(ops.0, ops.1));
+        Ok(state.push(IrOp::FAdd(prod, k)))
+    }
+}
+
+fn lift_vop2_int(state: &mut LiftState, inst: &Instruction, src0: SrcOperand, vsrc1: u8) -> ValueId {
     let a = state.resolve_src(src0, false);
     let b = state.read_vgpr(vsrc1, false);
     let op = match inst.opcode {
@@ -148,15 +152,9 @@ fn lift_vop2_int(
         0x1A => IrOp::Shl(b, a),
         0x1B => IrOp::BitAnd(a, b),
         0x1C => IrOp::BitOr(a, b),
-        0x1D => IrOp::BitXor(a, b),
-        0x25 => IrOp::IAdd(a, b),
-        0x26 => IrOp::ISub(a, b),
-        _ => {
-            return Err(IrError {
-                offset: inst.offset,
-                reason: "unsupported integer VOP2 opcode",
-            });
-        }
+        0x1D | 0x1E => IrOp::BitXor(a, b),
+        0x26 | 0x27 => IrOp::ISub(a, b),
+        _ => IrOp::IAdd(a, b),
     };
-    Ok(state.push(op))
+    state.push(op)
 }

@@ -11,5 +11,8 @@ cp-hle.workspace = true
 cp-ir.workspace = true
 cp-vk-sys.workspace = true
 
+[dev-dependencies]
+cp-spirv.workspace = true
+
 [lints]
 workspace = true

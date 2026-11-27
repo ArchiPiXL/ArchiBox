@@ -3,6 +3,7 @@
 //! Supports inspecting Xbox Series `SGD5` shader archives
 //! and printing the active hardware profile.
 
+mod compile_corpus;
 mod corpus;
 mod decode_corpus;
 
@@ -26,6 +27,11 @@ fn main() -> ExitCode {
             args.get(1).map(String::as_str),
             decode_corpus::run_file,
             decode_corpus::print_report,
+        ),
+        Some("compile-corpus") => run_with_path(
+            args.get(1).map(String::as_str),
+            compile_corpus::run_file,
+            compile_corpus::print_report,
         ),
         _ => {
             print_usage();
@@ -66,4 +72,5 @@ fn print_usage() {
     eprintln!("  clean-port profile");
     eprintln!("  clean-port inspect-corpus <path-to-sgd5-archive>");
     eprintln!("  clean-port decode-corpus <path-to-sgd5-archive>");
+    eprintln!("  clean-port compile-corpus <path-to-sgd5-archive>");
 }

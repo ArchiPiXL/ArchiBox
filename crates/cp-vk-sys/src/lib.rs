@@ -3,6 +3,8 @@
 //! Uses `wgpu`'s Vulkan backend with native SPIR-V ingestion so the entire
 //! workspace maintains `unsafe_code = "forbid"` with zero `unsafe` blocks.
 
+mod render;
+
 use core::fmt;
 use std::borrow::Cow;
 use std::sync::mpsc;
@@ -32,7 +34,7 @@ pub struct VkError {
 }
 
 impl VkError {
-    fn new(msg: impl Into<String>) -> Self {
+    pub(crate) fn new(msg: impl Into<String>) -> Self {
         Self {
             message: msg.into(),
         }
@@ -120,6 +122,21 @@ impl ComputeDevice {
         };
         self.submit_compute(spirv, buffers, groups_x);
         self.read_staging(&staging, input.len())
+    }
+
+    /// Renders a 3-vertex triangle using SPIR-V `vs_spirv` and `ps_spirv` into
+    /// an offscreen `Rgba8Unorm` target of `dims` (`[width, height]`) and
+    /// returns the rendered pixels.
+    ///
+    /// # Errors
+    /// Returns [`VkError`] if pipeline creation or texture readback fails.
+    pub fn render_triangle_rgba8(
+        &self,
+        vs_spirv: &[u32],
+        ps_spirv: &[u32],
+        dims: [u32; 2],
+    ) -> Result<Vec<[u8; 4]>, VkError> {
+        render::render_triangle(&self.device, &self.queue, (vs_spirv, ps_spirv), dims)
     }
 
     fn create_storage_buffer(&self, byte_len: u64, input: &[u32]) -> wgpu::Buffer {

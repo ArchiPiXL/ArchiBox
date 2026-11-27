@@ -29,3 +29,11 @@ Read the ADRs below before proposing structural changes so settled decisions are
   - Stripped retail console `DXIL` parts lack LLVM `BC C0 DE` bitcode magic; always extract `XDAT`/`FSSM` directly from the `DXIL`/`STAT` part payload.
   - Rust 2024 edition enforces strict match ergonomics and `clippy::pedantic` (`as_chunks::<4>()`, `assert_ne!`, `u8::try_from`, etc.).
 - **Recommended Next Pickup:** Start with **CP-001** in [ISSUES.md](ISSUES.md) (`SMEM`/`MUBUF`/`VOPC`/`SOPC` lifting + `task compile` corpus coverage).
+
+### 2026-11-27 — Phase 6 (`CP-001` Done, `CP-003` VS/PS Live on GPU)
+- **Completed:**
+  - Expanded `cp-ir` with `SMEM`, `MUBUF`, `MTBUF`, `MIMG`, `DS`, `FLAT`, `VINTRP`, `EXP`, `SOPC`, `VOPC`, `VOP3P`, `EXEC` predication, and typed `BitcastF32`/`BitcastU32` register coercion.
+  - Added `task compile` (`cp-cli::compile_corpus`): **26,688 / 26,698 (99.96%)** compiled to SPIR-V 1.6 in **893.6 ms** (`107/107` `spirv-val` sample valid).
+  - Added `cp-spirv::graphics` (`Vertex` + `Fragment` SPIR-V 1.6) and 100% safe Vulkan offscreen render pass in `cp-vk-sys`/`cp-gpu`, verified live on RTX 4090M (`64x64` RGBA8 readback).
+  - `task verify`: **45/45** tests, **0** clippy warnings, **74** files / **0** `garde-fou` violations.
+- **Recommended Next Pickup:** **CP-002** (irreducible CFG block-dispatcher fallback), **CP-003** remaining `MeshEXT` stage, or **CP-004** (BCPack rANS + 64 KiB macro-tile detiler).
