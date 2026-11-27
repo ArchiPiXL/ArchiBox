@@ -22,6 +22,23 @@ pub enum HleLibrary {
     DStorage,
 }
 
+impl HleLibrary {
+    /// Classifies a guest DLL filename (case-insensitive) into an HLE module.
+    #[must_use]
+    pub fn from_dll_name(name: &str) -> Option<Self> {
+        let lower = name.to_ascii_lowercase();
+        let stem = lower.strip_suffix(".dll").unwrap_or(&lower);
+        match stem {
+            "d3d12_xs" | "d3d12_x" => Some(Self::D3d12Xs),
+            "xmem" | "kernelx" => Some(Self::XMem),
+            "xg_xs" | "xg_x" => Some(Self::XgXs),
+            "xgameruntime" => Some(Self::XGameRuntime),
+            "dstorage_xs" | "dstorage" => Some(Self::DStorage),
+            _ => None,
+        }
+    }
+}
+
 /// Summary returned after patching and booting a guest executable image.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BootSummary {

@@ -41,5 +41,8 @@ fn host_bridge_boots_patched_image_and_dispatches_all_five_hle_modules() -> Resu
         bridge.take_commands(),
         vec![GpuCmd::DispatchMesh([4, 1, 1])]
     );
+    assert_eq!(HleLibrary::from_dll_name("D3D12_XS.DLL"), Some(HleLibrary::D3d12Xs));
+    assert_eq!(HleLibrary::from_dll_name("xgameruntime.dll"), Some(HleLibrary::XGameRuntime));
+    assert_eq!(HleLibrary::from_dll_name("unknown.dll"), None);
     Ok(())
 }
