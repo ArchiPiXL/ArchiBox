@@ -197,7 +197,9 @@ dependencies = [
  "cp-config",
  "cp-core",
  "cp-gfx10",
+ "cp-hle",
  "cp-ir",
+ "cp-patches",
  "cp-pe",
  "cp-spirv",
  "rayon",
@@ -246,6 +248,7 @@ name = "cp-hle"
 version = "0.1.0"
 dependencies = [
  "cp-mem",
+ "cp-patches",
 ]
 
 [[package]]

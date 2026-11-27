@@ -48,6 +48,8 @@ pub enum IrOp {
     FSub(ValueId, ValueId),
     /// `f32` multiplication.
     FMul(ValueId, ValueId),
+    /// `f32` division.
+    FDiv(ValueId, ValueId),
     /// `f32` minimum (`a < b ? a : b`).
     FMin(ValueId, ValueId),
     /// `f32` maximum (`b < a ? a : b`).

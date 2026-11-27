@@ -66,6 +66,7 @@ fn remap_alu(op: IrOp, r: &impl Fn(ValueId) -> ValueId) -> IrOp {
         IrOp::FAdd(a, b) => IrOp::FAdd(r(a), r(b)),
         IrOp::FSub(a, b) => IrOp::FSub(r(a), r(b)),
         IrOp::FMul(a, b) => IrOp::FMul(r(a), r(b)),
+        IrOp::FDiv(a, b) => IrOp::FDiv(r(a), r(b)),
         IrOp::FMin(a, b) => IrOp::FMin(r(a), r(b)),
         IrOp::FMax(a, b) => IrOp::FMax(r(a), r(b)),
         IrOp::FLe(a, b) => IrOp::FLe(r(a), r(b)),

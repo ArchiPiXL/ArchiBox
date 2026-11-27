@@ -4,8 +4,10 @@
 //! BVH traversal and hardware `VK_KHR_ray_query` validation on Ada RT cores.
 
 mod gpu_aabb;
+mod gpu_tri;
 
 pub use gpu_aabb::build_gpu_aabb64_ir;
+pub use gpu_tri::{build_gpu_tri64_ir, sort_box4_hits};
 
 /// 3D ray used by RDNA 2 BVH intersection.
 #[derive(Debug, Clone, Copy, PartialEq)]

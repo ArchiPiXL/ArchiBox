@@ -17,19 +17,17 @@ Always claim an issue before editing its target crate(s).
 - **Priority:** P1 | **Crates:** `cp-spirv`, `cp-ir`, `cp-gpu`, `cp-vk-sys`
 - **Result:** `Vertex` + `Fragment` SPIR-V 1.6 (`cp_spirv::graphics`), `SPV_EXT_mesh_shader` `MeshEXT` (`cp_spirv::mesh`), and 100% safe Vulkan `Rgba8Unorm` render pass (`cp_vk_sys::render`, `GpuEngine::render_triangle`) all validated by `spirv-val` and verified live on RTX 4090M.
 
-### [OPEN] CP-004 — BCPack (rANS BC1–BC7) Decoder & 64 KiB Macro-Tile Detiler
+### [DONE] CP-004 — BCPack (rANS BC1–BC7) Decoder & 64 KiB Macro-Tile Detiler
 - **Priority:** P2 | **Crates:** `cp-formats`
-- **Goal:** Pure-Rust BCPack rANS decoder and 64KB_S / 64KB_D macro-tile GPU compute detiler operating on dirty 64 KiB pages from `cp-mem::PageTracker`.
-- **Acceptance:** Bit-exact CPU vs GPU tests in `cp-formats`.
+- **Result:** Implemented pure 12-bit rANS codec (`cp_formats::rans`) and `64KB_S`/`64KB_D` 64 KiB macro-tile CPU & GPU compute detilers (`cp_formats::macro_tile`), verified bit-exact on RTX 4090M (`bcpack_and_macrotile_spec`).
 
-### [OPEN] CP-005 — Full Triangle & Box4 Traversal in `cp-bvh` GPU Kernel
-- **Priority:** P2 | **Crates:** `cp-bvh`
-- **Goal:** Extend `gpu_aabb.rs` to full sorted Box4 + Möller-Trumbore triangle intersection, verified bit-exact against `cp-bvh` CPU oracle on RTX 4090M.
-- **Acceptance:** Live GPU test matches `intersect_box4` and `intersect_triangle`.
+### [DONE] CP-005 — Full Triangle & Box4 Traversal in `cp-bvh` GPU Kernel
+- **Priority:** P2 | **Crates:** `cp-bvh`, `cp-ir`, `cp-spirv`
+- **Result:** Added `Op::FDiv`/`IrOp::FDiv`, 64-lane Möller-Trumbore GPU kernel (`build_gpu_tri64_ir`), and front-to-back `sort_box4_hits`, verified bit-exact against CPU oracle on RTX 4090M (`gpu_bvh_spec`).
 
-### [OPEN] CP-006 — Host Execution Bridge (Proton + Vulkan / Native Linux PE Loader)
+### [DONE] CP-006 — Host Execution Bridge (Proton + Vulkan / Native Linux PE Loader)
 - **Priority:** P2 | **Crates:** `cp-hle`, `cp-patches`, `cp-cli`
-- **Goal:** Wire `d3d12_xs`, `xmem`, `xg_xs`, `xgameruntime`, and `dstorage` HLE state machines to a host execution boundary without breaking `unsafe_code = "forbid"` in core crates.
+- **Result:** Implemented zero-`unsafe` `HostBridge` (`cp_hle::bridge`) routing `d3d12_xs`, `xmem`, `xg_xs`, `xgameruntime`, and `dstorage` + atomic `PatchRegistry` verification and `task bridge` CLI check (`bridge_spec`).
 
 ## Completed Milestones
 

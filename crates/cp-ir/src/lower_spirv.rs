@@ -131,6 +131,7 @@ impl LowerCtx {
             IrOp::FAdd(a, b) => self.emit_binop(self.f32_ty, Op::FAdd, a, b),
             IrOp::FSub(a, b) => self.emit_binop(self.f32_ty, Op::FSub, a, b),
             IrOp::FMul(a, b) => self.emit_binop(self.f32_ty, Op::FMul, a, b),
+            IrOp::FDiv(a, b) => self.emit_binop(self.f32_ty, Op::FDiv, a, b),
             IrOp::FMin(a, b) => emit_fminmax(self, a, b, true),
             IrOp::FMax(a, b) => emit_fminmax(self, a, b, false),
             IrOp::FLe(a, b) => self.emit_binop(self.bool_ty, Op::FOrdLessThanEqual, a, b),

@@ -98,6 +98,8 @@ pub enum Op {
     IMul = 132,
     /// `OpFMul`
     FMul = 133,
+    /// `OpFDiv`
+    FDiv = 136,
     /// `OpSelect`
     Select = 169,
     /// `OpINotEqual`

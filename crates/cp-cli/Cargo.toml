@@ -11,6 +11,8 @@ path = "src/main.rs"
 [dependencies]
 cp-config.workspace = true
 cp-core.workspace = true
+cp-hle.workspace = true
+cp-patches.workspace = true
 cp-pe.workspace = true
 cp-gfx10.workspace = true
 cp-ir.workspace = true

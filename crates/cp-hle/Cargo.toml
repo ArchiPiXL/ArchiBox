@@ -6,6 +6,7 @@ license.workspace = true
 
 [dependencies]
 cp-mem.workspace = true
+cp-patches.workspace = true
 
 [lints]
 workspace = true

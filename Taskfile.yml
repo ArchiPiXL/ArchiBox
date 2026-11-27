@@ -45,3 +45,8 @@ tasks:
     desc: Compile all native GFX10 programs to SPIR-V 1.6 and validate a sample
     cmds:
       - cargo run --release --bin clean-port -- compile-corpus "{{.SHADER_ARCHIVE}}"
+
+  bridge:
+    desc: Verify HLE host execution bridge and bound modules
+    cmds:
+      - cargo run --bin clean-port -- bridge-check

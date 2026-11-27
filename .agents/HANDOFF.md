@@ -47,3 +47,11 @@ Read the ADRs below before proposing structural changes so settled decisions are
 - **Completed:** Pure SPIR-V 1.6 `SPV_EXT_mesh_shader` (`MeshEXT`) triangle emitter (`cp_spirv::mesh`), `OpExtension` + `OpSetMeshOutputsEXT` support in `cp-spirv`, validated via `spirv-val --target-env vulkan1.3`.
 - **Gate:** `task verify` PASS (`47/47` tests, `0` clippy warnings, `77` files / `0` `garde-fou` violations).
 - **Recommended Next Pickup:** **CP-004** (BCPack rANS + 64 KiB macro-tile detiler), **CP-005** (full Box4 + triangle BVH GPU kernel), or **CP-006** (host execution bridge).
+
+### 2026-11-27 — `CP-004`, `CP-005`, `CP-006` Done (Full Initial Roadmap Complete)
+- **Completed:**
+  - `CP-004`: Pure 12-bit rANS codec (`cp-formats::rans`) + `64KB_S`/`64KB_D` 64 KiB macro-tile GPU detiler verified live on RTX 4090M.
+  - `CP-005`: `Op::FDiv`/`IrOp::FDiv` + 64-lane Möller-Trumbore GPU kernel (`build_gpu_tri64_ir`) + Box4 front-to-back sort verified live on RTX 4090M.
+  - `CP-006`: Zero-`unsafe` 5-DLL `HostBridge` (`cp-hle::bridge`) + `task bridge` CLI smoke check.
+- **Gate:** `task verify` PASS (`51/51` tests, `0` clippy warnings, `83` files / `0` `garde-fou` violations, `0` `unsafe` blocks).
+- **Recommended Next Pickup:** Commit & push `CP-004`–`CP-006`, then plan Phase 7 (live window swapchain / real PE loader / remaining 10 corpus shader lift fixes to reach 100.00%).

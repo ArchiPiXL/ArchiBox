@@ -8,7 +8,10 @@ mod corpus;
 mod decode_corpus;
 
 use cp_config::RuntimeConfig;
+use cp_hle::{HleLibrary, HostBridge, VirtualFs, XMemArena};
+use cp_patches::PatchRegistry;
 use std::env;
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
@@ -18,6 +21,7 @@ fn main() -> ExitCode {
             print_profile();
             ExitCode::SUCCESS
         }
+        Some("bridge-check") => run_bridge_check(),
         Some("inspect-corpus") => run_with_path(
             args.get(1).map(String::as_str),
             corpus::inspect_file,
@@ -45,6 +49,30 @@ fn print_profile() {
     println!("clean-port host profile: {cfg:#?}");
 }
 
+fn run_bridge_check() -> ExitCode {
+    let vfs = VirtualFs::new(
+        PathBuf::from("/mnt/game"),
+        PathBuf::from("/tmp/cp-temp"),
+        PathBuf::from("/tmp/cp-user"),
+    );
+    let mut bridge = HostBridge::new(vfs, XMemArena::new(16 * 1024 * 1024), PatchRegistry::new());
+    let mut dummy = [0u8; 16];
+    match bridge.boot_image(&mut dummy) {
+        Ok(boot) => {
+            let _ = bridge.dispatch_import(HleLibrary::XGameRuntime, "XGameRuntimeInitialize", 0);
+            println!(
+                "HostBridge ready: {} HLE modules bound, {} patches applied",
+                boot.modules_bound, boot.patches_applied
+            );
+            ExitCode::SUCCESS
+        }
+        Err(err) => {
+            eprintln!("bridge-check failed: {err}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
 fn run_with_path<T>(
     path: Option<&str>,
     run: impl FnOnce(&str) -> Result<T, String>,
@@ -70,6 +98,7 @@ fn run_with_path<T>(
 fn print_usage() {
     eprintln!("Usage:");
     eprintln!("  clean-port profile");
+    eprintln!("  clean-port bridge-check");
     eprintln!("  clean-port inspect-corpus <path-to-sgd5-archive>");
     eprintln!("  clean-port decode-corpus <path-to-sgd5-archive>");
     eprintln!("  clean-port compile-corpus <path-to-sgd5-archive>");

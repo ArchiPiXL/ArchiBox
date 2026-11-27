@@ -38,6 +38,7 @@ cp-spirv = { path = "crates/cp-spirv" }
 cp-ir = { path = "crates/cp-ir" }
 cp-cache = { path = "crates/cp-cache" }
 cp-mem = { path = "crates/cp-mem" }
+cp-patches = { path = "crates/cp-patches" }
 cp-hle = { path = "crates/cp-hle" }
 cp-vk-sys = { path = "crates/cp-vk-sys" }
 
