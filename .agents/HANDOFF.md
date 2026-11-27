@@ -94,6 +94,14 @@ Read the ADRs below before proposing structural changes so settled decisions are
   - `12C`: Zero-`unsafe` 64 KiB-aligned `MappedPe64` section mapper & `.reloc` (`IMAGE_REL_BASED_DIR64`) relocation engine (`cp-pe::mapper`).
 - **Gate:** `task verify` PASS (`61/61` tests, `0` clippy warnings, `98` files / `0` `garde-fou` violations, `0` `unsafe` blocks).
 
+### 2026-11-27 — Phase 14 (PE64 `IAT` Thunk Patcher)
+- **Completed:** Added `iat_rva` (`FirstThunk`) tracking in `cp_pe::pe64::ImportDll` and pure higher-order `MappedPe64::patch_iat` in `cp_pe::mapper`, writing resolved 64-bit HLE thunk addresses into virtual memory with zero `unsafe`.
+- **Gate:** `task verify` PASS (`62/62` tests, `0` clippy warnings, `98` files / `0` `garde-fou` violations, `0` `unsafe` blocks).
+
 ### 2026-11-27 — Phase 13 (100% PE64 DLL Coverage — 0 Missing DLLs)
 - **Completed:** Added `XboxBvh`, `ConsoleAudio`, `GdkHttp`, `Upscaler`, and `PlatformExt` to `HleLibrary` + Media Foundation / GameInput to `ProtonWin32` (`cp-hle::bridge`, `resolver`, `imports`). Real 120 MB console PE64 audit now reports **`68 / 68` DLLs (`587` symbols) → `11` HLE, `57` Proton/Win32, `0` Missing**.
 - **Gate:** `task verify` PASS (`61/61` tests, `0` clippy warnings, `98` files / `0` `garde-fou` violations, `0` `unsafe` blocks).
+
+### 2026-11-27 — Phase 14 (PE64 `IAT` Thunk Patcher)
+- **Completed:** Added `iat_rva` (`FirstThunk`) tracking in `cp_pe::pe64::ImportDll` and pure higher-order `MappedPe64::patch_iat` in `cp_pe::mapper`, writing resolved 64-bit HLE thunk addresses into virtual memory with zero `unsafe`.
+- **Gate:** `task verify` PASS (`62/62` tests, `0` clippy warnings, `98` files / `0` `garde-fou` violations, `0` `unsafe` blocks).

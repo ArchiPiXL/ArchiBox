@@ -45,6 +45,30 @@ impl MappedPe64 {
             relocs_applied,
         })
     }
+
+    /// Patches every Import Address Table (`FirstThunk`) 64-bit slot in virtual memory
+    /// using `resolve(dll_name, symbol_name) -> thunk_va`, returning patched slot count.
+    pub fn patch_iat<F>(&mut self, pe: &Pe64Image, mut resolve: F) -> usize
+    where
+        F: FnMut(&str, &str) -> u64,
+    {
+        let mut patched = 0usize;
+        for dll in &pe.imports {
+            if dll.iat_rva == 0 {
+                continue;
+            }
+            let base = usize::try_from(dll.iat_rva).unwrap_or(0);
+            for (idx, sym) in dll.symbols.iter().enumerate() {
+                let slot = base.saturating_add(idx.saturating_mul(8));
+                if let Some(bytes) = self.memory.get_mut(slot..slot + 8) {
+                    let addr = resolve(&dll.name, sym);
+                    bytes.copy_from_slice(&addr.to_le_bytes());
+                    patched += 1;
+                }
+            }
+        }
+        patched
+    }
 }
 
 fn compute_image_span(sections: &[PeSection]) -> usize {

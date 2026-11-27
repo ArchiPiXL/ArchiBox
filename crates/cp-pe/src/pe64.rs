@@ -28,6 +28,8 @@ pub struct PeSection {
 pub struct ImportDll {
     /// Imported library name (e.g. `"d3d12_xs.dll"`).
     pub name: String,
+    /// Relative virtual address of the Import Address Table (`FirstThunk`).
+    pub iat_rva: u32,
     /// Imported symbol names (or `"#ordinal"` for ordinal-only imports).
     pub symbols: Vec<String>,
 }
@@ -155,7 +157,11 @@ fn parse_imports(data: &[u8], sections: &[PeSection], import_rva: u32) -> Vec<Im
         let name = read_cstr_rva(data, sections, name_rva).unwrap_or_default();
         let thunk_rva = if orig_thunk != 0 { orig_thunk } else { first_thunk };
         let symbols = parse_thunk_list(data, sections, thunk_rva);
-        out.push(ImportDll { name, symbols });
+        out.push(ImportDll {
+            name,
+            iat_rva: first_thunk,
+            symbols,
+        });
         desc_off += 20;
     }
     out

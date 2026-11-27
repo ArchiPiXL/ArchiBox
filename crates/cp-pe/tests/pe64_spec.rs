@@ -48,9 +48,10 @@ fn build_synthetic_pe64() -> Vec<u8> {
     write_u32(&mut img, 0x150 + 12, 0x2000);
     write_u32(&mut img, 0x150 + 16, 0x200);
     write_u32(&mut img, 0x150 + 20, 0x400);
-    // Import descriptor at file 0x400 (RVA 0x2000): orig_thunk=0x2040, name=0x2060
+    // Import descriptor at file 0x400 (RVA 0x2000): orig_thunk=0x2040, name=0x2060, first_thunk=0x20A0
     write_u32(&mut img, 0x400, 0x2040);
     write_u32(&mut img, 0x400 + 12, 0x2060);
+    write_u32(&mut img, 0x400 + 16, 0x20A0);
     write_u64(&mut img, 0x440, 0x2080); // thunk[0] -> hint+name at RVA 0x2080
     write_cstr(&mut img, 0x460, "d3d12_xs.dll");
     write_cstr(&mut img, 0x482, "DispatchMesh");
@@ -103,5 +104,27 @@ fn maps_pe64_sections_and_applies_dir64_base_relocations() -> Result<(), String>
             .map_err(|_| String::from("slice len"))?,
     );
     assert_eq!(relocated, 0x0002_0000_1234);
+    Ok(())
+}
+
+#[test]
+fn patches_pe64_iat_slots_with_resolved_hle_thunk_addresses() -> Result<(), String> {
+    let raw = build_synthetic_pe64();
+    let pe = Pe64Image::parse(&raw).map_err(|e| e.to_string())?;
+    let mut mapped = MappedPe64::map(&raw, &pe, pe.image_base).map_err(|e| e.to_string())?;
+    let count = mapped.patch_iat(&pe, |dll, sym| {
+        if dll == "d3d12_xs.dll" && sym == "DispatchMesh" {
+            0xFFFF_8000_0000_1001
+        } else {
+            0
+        }
+    });
+    assert_eq!(count, 1);
+    let thunk = u64::from_le_bytes(
+        mapped.memory[0x20A0..0x20A8]
+            .try_into()
+            .map_err(|_| String::from("slice len"))?,
+    );
+    assert_eq!(thunk, 0xFFFF_8000_0000_1001);
     Ok(())
 }
