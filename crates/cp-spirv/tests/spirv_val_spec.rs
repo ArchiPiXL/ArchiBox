@@ -1,0 +1,64 @@
+//! TDD specification tests for `cp-spirv`, validated via `/usr/bin/spirv-val`.
+
+use cp_spirv::{Capability, ExecutionModel, ModuleBuilder, Op, validate_vulkan13};
+
+#[test]
+fn emits_valid_minimal_compute_shader() -> Result<(), String> {
+    let mut m = ModuleBuilder::new();
+    m.capability(Capability::Shader);
+    m.memory_model_glsl450();
+
+    let void_ty = m.fresh_id();
+    let fn_ty = m.fresh_id();
+    let main_fn = m.fresh_id();
+    let entry_lbl = m.fresh_id();
+
+    m.emit_type(Op::TypeVoid, &[void_ty.0]);
+    m.emit_type(Op::TypeFunction, &[fn_ty.0, void_ty.0]);
+    m.entry_point(ExecutionModel::GlCompute, main_fn, "main", &[]);
+    m.local_size(main_fn, [32, 1, 1]);
+
+    m.emit_code(Op::Function, &[void_ty.0, main_fn.0, 0, fn_ty.0]);
+    m.emit_code(Op::Label, &[entry_lbl.0]);
+    m.emit_code(Op::Return, &[]);
+    m.emit_code(Op::FunctionEnd, &[]);
+
+    let words = m.finish();
+    assert_eq!(words.first().copied(), Some(0x0723_0203));
+    validate_vulkan13(&words)
+}
+
+#[test]
+fn emits_valid_f32_arithmetic_compute_shader() -> Result<(), String> {
+    let mut m = ModuleBuilder::new();
+    m.capability(Capability::Shader);
+    m.memory_model_glsl450();
+
+    let void_ty = m.fresh_id();
+    let fn_ty = m.fresh_id();
+    let f32_ty = m.fresh_id();
+    let c_one = m.fresh_id();
+    let c_two = m.fresh_id();
+    let sum = m.fresh_id();
+    let prod = m.fresh_id();
+    let main_fn = m.fresh_id();
+    let entry_lbl = m.fresh_id();
+
+    m.emit_type(Op::TypeVoid, &[void_ty.0]);
+    m.emit_type(Op::TypeFunction, &[fn_ty.0, void_ty.0]);
+    m.emit_type(Op::TypeFloat, &[f32_ty.0, 32]);
+    m.emit_type(Op::Constant, &[f32_ty.0, c_one.0, 1.0_f32.to_bits()]);
+    m.emit_type(Op::Constant, &[f32_ty.0, c_two.0, 2.0_f32.to_bits()]);
+
+    m.entry_point(ExecutionModel::GlCompute, main_fn, "main", &[]);
+    m.local_size(main_fn, [32, 1, 1]);
+
+    m.emit_code(Op::Function, &[void_ty.0, main_fn.0, 0, fn_ty.0]);
+    m.emit_code(Op::Label, &[entry_lbl.0]);
+    m.emit_code(Op::FAdd, &[f32_ty.0, sum.0, c_one.0, c_two.0]);
+    m.emit_code(Op::FMul, &[f32_ty.0, prod.0, sum.0, c_two.0]);
+    m.emit_code(Op::Return, &[]);
+    m.emit_code(Op::FunctionEnd, &[]);
+
+    validate_vulkan13(&m.finish())
+}

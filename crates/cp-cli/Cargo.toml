@@ -1,0 +1,20 @@
+[package]
+name = "cp-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "clean-port"
+path = "src/main.rs"
+
+[dependencies]
+cp-config.workspace = true
+cp-core.workspace = true
+cp-pe.workspace = true
+cp-gfx10.workspace = true
+cp-ir.workspace = true
+rayon.workspace = true
+
+[lints]
+workspace = true

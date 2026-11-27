@@ -1,0 +1,15 @@
+[package]
+name = "cp-gpu"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+cp-cache.workspace = true
+cp-config.workspace = true
+cp-hle.workspace = true
+cp-ir.workspace = true
+cp-vk-sys.workspace = true
+
+[lints]
+workspace = true

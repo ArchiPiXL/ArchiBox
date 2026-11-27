@@ -1,0 +1,15 @@
+[package]
+name = "cp-vk-sys"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+pollster.workspace = true
+wgpu.workspace = true
+
+[dev-dependencies]
+cp-ir = { path = "../cp-ir" }
+
+[lints]
+workspace = true

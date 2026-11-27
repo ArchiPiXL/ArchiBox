@@ -1,0 +1,12 @@
+[package]
+name = "cp-ir"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+cp-gfx10.workspace = true
+cp-spirv.workspace = true
+
+[lints]
+workspace = true

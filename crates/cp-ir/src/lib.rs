@@ -1,0 +1,101 @@
+//! Pure SSA intermediate representation, GFX10 lifter, and SPIR-V emitter.
+
+pub mod cfg;
+mod lift;
+mod lift_scalar;
+mod lift_vector;
+mod lower_io;
+mod lower_spirv;
+mod operand;
+pub mod structured;
+pub mod structurize;
+mod wave_pair;
+
+pub use lift::lift_gfx10;
+pub use lower_spirv::emit_spirv;
+pub use wave_pair::pair_wave64_for_wave32;
+
+use core::fmt;
+
+/// SSA value handle within an [`IrProgram`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ValueId(pub u32);
+
+/// Pure SSA operation in `cp-ir`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IrOp {
+    /// 32-bit IEEE-754 float constant stored as raw bits.
+    ConstF32(u32),
+    /// 32-bit unsigned integer constant.
+    ConstU32(u32),
+    /// Current invocation lane index (`GlobalInvocationId.x`).
+    LaneId,
+    /// Load `u32` from storage buffer binding 0 at element index `ValueId`.
+    LoadU32(ValueId),
+    /// Store `u32` value (`1`) into storage buffer binding 0 at index (`0`).
+    StoreU32(ValueId, ValueId),
+    /// Reinterpret `u32` bits as `f32`.
+    BitcastF32(ValueId),
+    /// Reinterpret `f32` bits as `u32`.
+    BitcastU32(ValueId),
+    /// `f32` addition.
+    FAdd(ValueId, ValueId),
+    /// `f32` subtraction.
+    FSub(ValueId, ValueId),
+    /// `f32` multiplication.
+    FMul(ValueId, ValueId),
+    /// `f32` minimum (`a < b ? a : b`).
+    FMin(ValueId, ValueId),
+    /// `f32` maximum (`b < a ? a : b`).
+    FMax(ValueId, ValueId),
+    /// `f32` ordered less-than-or-equal (`bool` result).
+    FLe(ValueId, ValueId),
+    /// Conditional `f32` select (`cond ? when_true : when_false`).
+    SelectF32(ValueId, ValueId, ValueId),
+    /// `u32` addition.
+    IAdd(ValueId, ValueId),
+    /// `u32` subtraction.
+    ISub(ValueId, ValueId),
+    /// `u32` multiplication.
+    IMul(ValueId, ValueId),
+    /// Logical shift left.
+    Shl(ValueId, ValueId),
+    /// Logical shift right.
+    ShrU(ValueId, ValueId),
+    /// Arithmetic shift right.
+    ShrS(ValueId, ValueId),
+    /// Bitwise AND.
+    BitAnd(ValueId, ValueId),
+    /// Bitwise OR.
+    BitOr(ValueId, ValueId),
+    /// Bitwise XOR.
+    BitXor(ValueId, ValueId),
+    /// Function return (`s_endpgm`).
+    Return,
+}
+
+/// Complete pure SSA program ready for SPIR-V emission.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IrProgram {
+    /// Ordered SSA operations; index `i` defines `ValueId(i)`.
+    pub ops: Vec<IrOp>,
+    /// Compute workgroup dimensions `[x, y, z]`.
+    pub local_size: [u32; 3],
+}
+
+/// Failure returned during GFX10 → IR lifting.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IrError {
+    /// Byte offset of the offending GFX10 instruction.
+    pub offset: usize,
+    /// Human-readable reason.
+    pub reason: &'static str,
+}
+
+impl fmt::Display for IrError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "IR lift error at {:#x}: {}", self.offset, self.reason)
+    }
+}
+
+impl std::error::Error for IrError {}

@@ -1,0 +1,207 @@
+//! 100% safe Vulkan headless compute runner for `clean-port`.
+//!
+//! Uses `wgpu`'s Vulkan backend with native SPIR-V ingestion so the entire
+//! workspace maintains `unsafe_code = "forbid"` with zero `unsafe` blocks.
+
+use core::fmt;
+use std::borrow::Cow;
+use std::sync::mpsc;
+use wgpu::{
+    Backends, BindGroupDescriptor, BindGroupEntry, BufferDescriptor, BufferUsages,
+    CommandEncoderDescriptor, ComputePassDescriptor, ComputePipelineDescriptor, DeviceDescriptor,
+    Instance, InstanceDescriptor, MapMode, PipelineCompilationOptions, PowerPreference,
+    RequestAdapterOptions, ShaderModuleDescriptor, ShaderSource,
+};
+
+/// Metadata about the selected Vulkan GPU adapter.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeviceInfo {
+    /// Human-readable GPU adapter name.
+    pub name: String,
+    /// PCI vendor identifier (`0x10DE` NVIDIA, `0x1002` AMD, `0x8086` Intel).
+    pub vendor_id: u32,
+    /// Hardware subgroup (wave) lane count (32 on NVIDIA Ada, 64 on AMD).
+    pub subgroup_size: u32,
+}
+
+/// Failure returned by the Vulkan compute runner.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VkError {
+    /// Human-readable diagnostic message.
+    pub message: String,
+}
+
+impl VkError {
+    fn new(msg: impl Into<String>) -> Self {
+        Self {
+            message: msg.into(),
+        }
+    }
+}
+
+impl fmt::Display for VkError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+impl std::error::Error for VkError {}
+
+/// Safe headless Vulkan compute device for executing SPIR-V 1.6 shaders.
+pub struct ComputeDevice {
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    info: DeviceInfo,
+}
+
+impl ComputeDevice {
+    /// Initializes the Vulkan backend and opens the highest-performance GPU.
+    ///
+    /// # Errors
+    /// Returns [`VkError`] if no Vulkan compute adapter is available.
+    pub fn new() -> Result<Self, VkError> {
+        let instance = Instance::new(&InstanceDescriptor {
+            backends: Backends::VULKAN,
+            ..Default::default()
+        });
+        let adapter = pollster::block_on(instance.request_adapter(&RequestAdapterOptions {
+            power_preference: PowerPreference::HighPerformance,
+            compatible_surface: None,
+            force_fallback_adapter: false,
+        }))
+        .ok_or_else(|| VkError::new("no Vulkan compute adapter found"))?;
+        let raw_info = adapter.get_info();
+        let limits = adapter.limits();
+        let info = DeviceInfo {
+            name: raw_info.name,
+            vendor_id: raw_info.vendor,
+            subgroup_size: limits.min_subgroup_size.max(32),
+        };
+        let (device, queue) =
+            pollster::block_on(adapter.request_device(&DeviceDescriptor::default(), None))
+                .map_err(|err| VkError::new(format!("request_device failed: {err}")))?;
+        Ok(Self {
+            device,
+            queue,
+            info,
+        })
+    }
+
+    /// Returns hardware metadata for the active GPU.
+    #[must_use]
+    pub const fn info(&self) -> &DeviceInfo {
+        &self.info
+    }
+
+    /// Executes a SPIR-V 1.6 compute shader against a single `u32` storage
+    /// buffer (set 0, binding 0) and returns the resulting buffer contents.
+    ///
+    /// # Errors
+    /// Returns [`VkError`] if shader compilation, dispatch, or readback fails.
+    pub fn dispatch_u32(
+        &self,
+        spirv: &[u32],
+        input: &[u32],
+        groups_x: u32,
+    ) -> Result<Vec<u32>, VkError> {
+        let byte_len = u64::try_from(input.len().saturating_mul(4))
+            .map_err(|_| VkError::new("buffer size overflow"))?
+            .max(4);
+        let storage = self.create_storage_buffer(byte_len, input);
+        let staging = self.device.create_buffer(&BufferDescriptor {
+            label: Some("cp-readback"),
+            size: byte_len,
+            usage: BufferUsages::MAP_READ | BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let buffers = ComputeBuffers {
+            storage: &storage,
+            staging: &staging,
+        };
+        self.submit_compute(spirv, buffers, groups_x);
+        self.read_staging(&staging, input.len())
+    }
+
+    fn create_storage_buffer(&self, byte_len: u64, input: &[u32]) -> wgpu::Buffer {
+        let storage = self.device.create_buffer(&BufferDescriptor {
+            label: Some("cp-ssbo"),
+            size: byte_len,
+            usage: BufferUsages::STORAGE | BufferUsages::COPY_DST | BufferUsages::COPY_SRC,
+            mapped_at_creation: false,
+        });
+        let raw_bytes: Vec<u8> = input.iter().flat_map(|w| w.to_le_bytes()).collect();
+        self.queue.write_buffer(&storage, 0, &raw_bytes);
+        storage
+    }
+
+    fn submit_compute(&self, spirv: &[u32], buffers: ComputeBuffers<'_>, groups_x: u32) {
+        let module = self.device.create_shader_module(ShaderModuleDescriptor {
+            label: Some("cp-spirv"),
+            source: ShaderSource::SpirV(Cow::Borrowed(spirv)),
+        });
+        let pipeline = self
+            .device
+            .create_compute_pipeline(&ComputePipelineDescriptor {
+                label: Some("cp-compute"),
+                layout: None,
+                module: &module,
+                entry_point: Some("main"),
+                compilation_options: PipelineCompilationOptions::default(),
+                cache: None,
+            });
+        let bind_group = self.device.create_bind_group(&BindGroupDescriptor {
+            label: Some("cp-bg"),
+            layout: &pipeline.get_bind_group_layout(0),
+            entries: &[BindGroupEntry {
+                binding: 0,
+                resource: buffers.storage.as_entire_binding(),
+            }],
+        });
+        let mut encoder = self
+            .device
+            .create_command_encoder(&CommandEncoderDescriptor::default());
+        {
+            let mut pass = encoder.begin_compute_pass(&ComputePassDescriptor::default());
+            pass.set_pipeline(&pipeline);
+            pass.set_bind_group(0, &bind_group, &[]);
+            pass.dispatch_workgroups(groups_x, 1, 1);
+        }
+        encoder.copy_buffer_to_buffer(
+            buffers.storage,
+            0,
+            buffers.staging,
+            0,
+            buffers.staging.size(),
+        );
+        self.queue.submit(Some(encoder.finish()));
+    }
+
+    fn read_staging(&self, staging: &wgpu::Buffer, count: usize) -> Result<Vec<u32>, VkError> {
+        let slice = staging.slice(..);
+        let (tx, rx) = mpsc::channel();
+        slice.map_async(MapMode::Read, move |res| {
+            let _ = tx.send(res);
+        });
+        self.device.poll(wgpu::Maintain::Wait);
+        rx.recv()
+            .map_err(|err| VkError::new(format!("readback channel error: {err}")))?
+            .map_err(|err| VkError::new(format!("buffer map failed: {err}")))?;
+        let data = slice.get_mapped_range();
+        let out: Vec<u32> = data
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .take(count)
+            .map(|&chunk| u32::from_le_bytes(chunk))
+            .collect();
+        drop(data);
+        staging.unmap();
+        Ok(out)
+    }
+}
+
+#[derive(Clone, Copy)]
+struct ComputeBuffers<'a> {
+    storage: &'a wgpu::Buffer,
+    staging: &'a wgpu::Buffer,
+}

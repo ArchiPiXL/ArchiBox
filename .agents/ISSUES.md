@@ -1,0 +1,42 @@
+# Issue & Task Tracker
+
+Use status tags: `[OPEN]`, `[IN_PROGRESS:<agent>]`, `[BLOCKED]`, `[DONE]`.
+Always claim an issue before editing its target crate(s).
+
+## Active Backlog
+
+### [OPEN] CP-001 — Expand `cp-ir` Lifter to `SMEM`, `MUBUF`, `VOPC`, `SOPC`, and `EXEC` Masks
+- **Priority:** P0 | **Crates:** `cp-ir`, `cp-spirv`, `cp-cli`
+- **Goal:** Lift scalar/vector comparisons (`SOPC`/`VOPC`), `s_and_saveexec_*` lane-mask tracking, `SMEM` root constant loads, and `MUBUF` buffer loads/stores; add `task compile` to measure real console `SGD5` corpus → `spirv-val` compile %.
+- **Acceptance:** TDD specs for each encoding + `task verify` green + corpus compile report printed.
+
+### [OPEN] CP-002 — Irreducible CFG Block-Dispatcher Fallback in `cp-ir::structurize`
+- **Priority:** P1 | **Crates:** `cp-ir`
+- **Goal:** Handle non-nested loops and multi-entry regions via a single `OpLoopMerge` block-ID state machine so 100% of real console CFGs structurize without exponential code duplication.
+- **Acceptance:** Irreducible CFG TDD spec passes `spirv-val --target-env vulkan1.3`.
+
+### [OPEN] CP-003 — Graphics & Mesh Shader SPIR-V Stages (`VS`, `PS`, `MS`) + Render Pass in `cp-gpu`
+- **Priority:** P1 | **Crates:** `cp-spirv`, `cp-ir`, `cp-gpu`, `cp-vk-sys`
+- **Goal:** Emit `Vertex`, `Fragment`, and `MeshEXT` SPIR-V entry points + offscreen render target verification on RTX 4090M.
+- **Acceptance:** Live GPU render-pass test outputs expected RGBA pixels.
+
+### [OPEN] CP-004 — BCPack (rANS BC1–BC7) Decoder & 64 KiB Macro-Tile Detiler
+- **Priority:** P2 | **Crates:** `cp-formats`
+- **Goal:** Pure-Rust BCPack rANS decoder and 64KB_S / 64KB_D macro-tile GPU compute detiler operating on dirty 64 KiB pages from `cp-mem::PageTracker`.
+- **Acceptance:** Bit-exact CPU vs GPU tests in `cp-formats`.
+
+### [OPEN] CP-005 — Full Triangle & Box4 Traversal in `cp-bvh` GPU Kernel
+- **Priority:** P2 | **Crates:** `cp-bvh`
+- **Goal:** Extend `gpu_aabb.rs` to full sorted Box4 + Möller-Trumbore triangle intersection, verified bit-exact against `cp-bvh` CPU oracle on RTX 4090M.
+- **Acceptance:** Live GPU test matches `intersect_box4` and `intersect_triangle`.
+
+### [OPEN] CP-006 — Host Execution Bridge (Proton + Vulkan / Native Linux PE Loader)
+- **Priority:** P2 | **Crates:** `cp-hle`, `cp-patches`, `cp-cli`
+- **Goal:** Wire `d3d12_xs`, `xmem`, `xg_xs`, `xgameruntime`, and `dstorage` HLE state machines to a host execution boundary without breaking `unsafe_code = "forbid"` in core crates.
+
+## Completed Milestones
+
+- `[DONE]` **Phase 0:** Workspace foundation, `cp-core`, `cp-config`, `cp-pe`, console `SGD5` corpus scanner.
+- `[DONE]` **Phase 1:** Zero-alloc `cp-gfx10` (100% corpus decode), `cp-spirv`, `cp-ir`, Paired-Wave64-on-Wave32, 100% safe `cp-vk-sys` live on RTX 4090M.
+- `[DONE]` **Phase 2:** Extended `cp-ir`, `cp-cache`, `cp-formats` GPU detiler, `cp-mem`, `cp-patches`.
+- `[DONE]` **Phase 3–5:** `cp-ir::cfg` (2.3M real blocks), `cp-ir::structurize`, `cp-bvh` + live GPU AABB64 kernel, `cp-hle`, `cp-gpu`, `PS\0\x09` parser.

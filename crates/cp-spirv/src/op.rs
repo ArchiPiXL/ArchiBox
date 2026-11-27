@@ -1,0 +1,119 @@
+//! Pure SPIR-V 1.6 opcodes and operand enumerations.
+
+/// SPIR-V capability operand values.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum Capability {
+    /// Shader capability (required for Vulkan compute/graphics).
+    Shader = 1,
+    /// Subgroup basic operations.
+    GroupNonUniform = 61,
+    /// Subgroup ballot operations.
+    GroupNonUniformBallot = 64,
+}
+
+/// SPIR-V execution model for `OpEntryPoint`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum ExecutionModel {
+    /// Compute shader (`GLCompute`).
+    GlCompute = 5,
+}
+
+/// SPIR-V instruction opcodes used by `clean-port`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u16)]
+pub enum Op {
+    /// `OpMemoryModel`
+    MemoryModel = 14,
+    /// `OpEntryPoint`
+    EntryPoint = 15,
+    /// `OpExecutionMode`
+    ExecutionMode = 16,
+    /// `OpCapability`
+    Capability = 17,
+    /// `OpTypeVoid`
+    TypeVoid = 19,
+    /// `OpTypeBool`
+    TypeBool = 20,
+    /// `OpTypeInt`
+    TypeInt = 21,
+    /// `OpTypeFloat`
+    TypeFloat = 22,
+    /// `OpTypeVector`
+    TypeVector = 23,
+    /// `OpTypeRuntimeArray`
+    TypeRuntimeArray = 29,
+    /// `OpTypeStruct`
+    TypeStruct = 30,
+    /// `OpTypePointer`
+    TypePointer = 32,
+    /// `OpTypeFunction`
+    TypeFunction = 33,
+    /// `OpConstant`
+    Constant = 43,
+    /// `OpFunction`
+    Function = 54,
+    /// `OpFunctionEnd`
+    FunctionEnd = 56,
+    /// `OpVariable`
+    Variable = 59,
+    /// `OpLoad`
+    Load = 61,
+    /// `OpStore`
+    Store = 62,
+    /// `OpAccessChain`
+    AccessChain = 65,
+    /// `OpDecorate`
+    Decorate = 71,
+    /// `OpMemberDecorate`
+    MemberDecorate = 72,
+    /// `OpCompositeExtract`
+    CompositeExtract = 81,
+    /// `OpBitcast`
+    Bitcast = 124,
+    /// `OpIAdd`
+    IAdd = 128,
+    /// `OpFAdd`
+    FAdd = 129,
+    /// `OpISub`
+    ISub = 130,
+    /// `OpFSub`
+    FSub = 131,
+    /// `OpIMul`
+    IMul = 132,
+    /// `OpFMul`
+    FMul = 133,
+    /// `OpSelect`
+    Select = 169,
+    /// `OpINotEqual`
+    INotEqual = 171,
+    /// `OpFOrdLessThan`
+    FOrdLessThan = 184,
+    /// `OpFOrdLessThanEqual`
+    FOrdLessThanEqual = 188,
+    /// `OpShiftRightLogical`
+    ShiftRightLogical = 194,
+    /// `OpShiftRightArithmetic`
+    ShiftRightArithmetic = 195,
+    /// `OpShiftLeftLogical`
+    ShiftLeftLogical = 196,
+    /// `OpBitwiseOr`
+    BitwiseOr = 197,
+    /// `OpBitwiseXor`
+    BitwiseXor = 198,
+    /// `OpBitwiseAnd`
+    BitwiseAnd = 199,
+    /// `OpLoopMerge`
+    LoopMerge = 246,
+    /// `OpSelectionMerge`
+    SelectionMerge = 247,
+    /// `OpLabel`
+    Label = 248,
+    /// `OpBranch`
+    Branch = 249,
+    /// `OpBranchConditional`
+    BranchConditional = 250,
+    /// `OpReturn`
+    Return = 253,
+}

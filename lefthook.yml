@@ -1,0 +1,11 @@
+pre-commit:
+parallel: true
+commands:
+garde:
+run: garde check --staged --format agent
+
+pre-push:
+parallel: true
+commands:
+garde-full:
+run: garde check --no-cache

@@ -1,0 +1,42 @@
+version: "3"
+
+vars:
+  SHADER_ARCHIVE: '{{.SHADER_ARCHIVE | default "./shaders.sgd5"}}'
+
+tasks:
+  check:
+    desc: Run Garde-fou static analysis and security gates
+    cmds:
+      - garde check --format agent
+
+  check:staged:
+    desc: Run fast incremental check on staged Git changes
+    cmds:
+      - garde check --staged --format agent
+
+  test:
+    desc: Run all workspace unit and integration tests
+    cmds:
+      - cargo test --workspace
+
+  clippy:
+    desc: Run strict workspace clippy lints
+    cmds:
+      - cargo clippy --workspace --all-targets
+
+  verify:
+    desc: Run tests, clippy, and Garde-fou gates
+    cmds:
+      - task: test
+      - task: clippy
+      - task: check
+
+  corpus:
+    desc: Inspect a console shader archive (SGD5/DXBC/FSSM)
+    cmds:
+      - cargo run --release --bin clean-port -- inspect-corpus "{{.SHADER_ARCHIVE}}"
+
+  decode:
+    desc: Decode all native GFX10 programs in a console shader archive
+    cmds:
+      - cargo run --release --bin clean-port -- decode-corpus "{{.SHADER_ARCHIVE}}"

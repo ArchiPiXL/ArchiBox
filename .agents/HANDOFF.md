@@ -1,0 +1,31 @@
+# Architectural Decision Records (ADRs) & Agent Handoff Log
+
+Read the ADRs below before proposing structural changes so settled decisions are not accidentally undone.
+
+## Architectural Decisions (Do Not Regress)
+
+### ADR-001: Single GPU Backend (Vulkan + Direct SPIR-V 1.6)
+- **Decision:** Translate GFX10 (RDNA 2) directly to SPIR-V 1.6 (`cp-spirv`) targeting Vulkan 1.3+ instead of emitting HLSL/DXIL (`dxc` / `vkd3d-proton` / `dxil-spirv`).
+- **Why:** Eliminates double translation on Linux, avoids 5 GB NVIDIA D3D12 cache walls and `dxil-spirv` bugs, validates natively via `/usr/bin/spirv-val`, and remains 100% cross-platform (Linux & Windows).
+
+### ADR-002: Zero `unsafe` Across All Crates (`wgpu` Vulkan + Native SPIR-V)
+- **Decision:** Keep `unsafe_code = "forbid"` in every crate and keep `garde-fou.toml` `GF010` strict by using `wgpu`'s Vulkan backend with `ShaderSource::SpirV` in `cp-vk-sys` instead of raw `ash` FFI.
+- **Why:** Achieves live RTX 4090M Vulkan execution of our raw SPIR-V 1.6 shaders with zero `unsafe` blocks and ~120 LOC.
+
+### ADR-003: Zero-Allocation `Copy` GFX10 Instructions (`WordBuf`)
+- **Decision:** Store decoded GFX10 words inline in `[u32; 5]` (`MAX_WORDS = 5`) inside `cp-gfx10::Instruction`.
+- **Why:** Every GFX10 instruction is 1–5 dwords; avoiding per-instruction `Vec<u32>` allocations yields ~100M instructions/sec across a 44.4M-instruction retail console shader corpus.
+
+### ADR-004: Paired-Wave64-on-Wave32 as a Pure IR Transform
+- **Decision:** Implement NVIDIA Ada Wave32 lowering as a pure `IrProgram -> IrProgram` pass (`cp_ir::pair_wave64_for_wave32`) rather than interleaving Wave32 logic inside the SPIR-V emitter.
+- **Why:** Preserves harsh concern segregation (SRP) and makes Wave32 vs Wave64 toggleable via `cp_config::WaveStrategy`.
+
+## Session Handoffs
+
+### 2026-11-27 — Initial Foundation (Phases 0–5)
+- **Completed:** 15 crates, 43 passing tests (4 live on RTX 4090M), `0` clippy warnings, `0` `garde-fou` violations.
+- **Known Gotchas:**
+  - Inside `agy`'s bubblewrap sandbox, `mise` fails on `~/.local/state/mise` (read-only); run `mise exec -- task ...` with `BypassSandbox: true`.
+  - Stripped retail console `DXIL` parts lack LLVM `BC C0 DE` bitcode magic; always extract `XDAT`/`FSSM` directly from the `DXIL`/`STAT` part payload.
+  - Rust 2024 edition enforces strict match ergonomics and `clippy::pedantic` (`as_chunks::<4>()`, `assert_ne!`, `u8::try_from`, etc.).
+- **Recommended Next Pickup:** Start with **CP-001** in [ISSUES.md](ISSUES.md) (`SMEM`/`MUBUF`/`VOPC`/`SOPC` lifting + `task compile` corpus coverage).

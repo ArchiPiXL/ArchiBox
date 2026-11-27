@@ -1,0 +1,14 @@
+[package]
+name = "cp-formats"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+cp-ir.workspace = true
+
+[dev-dependencies]
+cp-vk-sys = { path = "../cp-vk-sys" }
+
+[lints]
+workspace = true

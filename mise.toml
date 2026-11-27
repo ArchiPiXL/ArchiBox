@@ -1,0 +1,6 @@
+[tools]
+"github:ArchiPiXL/garde-fou" = "latest"
+python = "latest"
+rust = "latest"
+task = "latest"
+uv = "latest"

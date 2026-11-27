@@ -1,0 +1,90 @@
+//! Pure Paired-Wave64-on-Wave32 IR transform for NVIDIA Ada Lovelace GPUs.
+//!
+//! Halves `local_size[0]` from 64 to 32 and runs both console lane `n` and
+//! `n + 32` per host Wave32 thread, preserving 64-lane compute semantics.
+
+use crate::{IrOp, IrProgram, ValueId};
+
+/// Lowers a Wave64 (`local_size[0] == 64`) compute program into a Wave32-paired
+/// (`local_size[0] == 32`) program. Non-Wave64 programs are returned unchanged.
+#[must_use]
+pub fn pair_wave64_for_wave32(program: &IrProgram) -> IrProgram {
+    if program.local_size[0] != 64 {
+        return program.clone();
+    }
+    let mut ops = Vec::with_capacity(program.ops.len() * 2 + 2);
+    let _pass0 = emit_lane_pass(&program.ops, &mut ops, 0);
+    let _pass1 = emit_lane_pass(&program.ops, &mut ops, 32);
+    ops.push(IrOp::Return);
+    IrProgram {
+        ops,
+        local_size: [32, program.local_size[1], program.local_size[2]],
+    }
+}
+
+fn emit_lane_pass(src: &[IrOp], out: &mut Vec<IrOp>, lane_offset: u32) -> Vec<ValueId> {
+    let mut map = Vec::with_capacity(src.len());
+    for &op in src {
+        let mapped = match op {
+            IrOp::Return => ValueId(0),
+            IrOp::LaneId => emit_lane_id(out, lane_offset),
+            other => push_op(out, remap_op(other, &map)),
+        };
+        map.push(mapped);
+    }
+    map
+}
+
+fn emit_lane_id(out: &mut Vec<IrOp>, lane_offset: u32) -> ValueId {
+    let base = push_op(out, IrOp::LaneId);
+    if lane_offset == 0 {
+        return base;
+    }
+    let bias = push_op(out, IrOp::ConstU32(lane_offset));
+    push_op(out, IrOp::IAdd(base, bias))
+}
+
+fn push_op(out: &mut Vec<IrOp>, op: IrOp) -> ValueId {
+    let id = ValueId(u32::try_from(out.len()).unwrap_or(0));
+    out.push(op);
+    id
+}
+
+fn remap_op(op: IrOp, map: &[ValueId]) -> IrOp {
+    let r = |id: ValueId| map.get(id.0 as usize).copied().unwrap_or(id);
+    match op {
+        IrOp::LoadU32(idx) => IrOp::LoadU32(r(idx)),
+        IrOp::StoreU32(idx, val) => IrOp::StoreU32(r(idx), r(val)),
+        IrOp::BitcastF32(v) => IrOp::BitcastF32(r(v)),
+        IrOp::BitcastU32(v) => IrOp::BitcastU32(r(v)),
+        other => remap_alu(other, &r),
+    }
+}
+
+fn remap_alu(op: IrOp, r: &impl Fn(ValueId) -> ValueId) -> IrOp {
+    match op {
+        IrOp::FAdd(a, b) => IrOp::FAdd(r(a), r(b)),
+        IrOp::FSub(a, b) => IrOp::FSub(r(a), r(b)),
+        IrOp::FMul(a, b) => IrOp::FMul(r(a), r(b)),
+        IrOp::FMin(a, b) => IrOp::FMin(r(a), r(b)),
+        IrOp::FMax(a, b) => IrOp::FMax(r(a), r(b)),
+        IrOp::FLe(a, b) => IrOp::FLe(r(a), r(b)),
+        IrOp::SelectF32(c, t, f) => IrOp::SelectF32(r(c), r(t), r(f)),
+        other => remap_int_bits(other, r),
+    }
+}
+
+fn remap_int_bits(op: IrOp, r: &impl Fn(ValueId) -> ValueId) -> IrOp {
+    match op {
+        IrOp::IAdd(a, b) => IrOp::IAdd(r(a), r(b)),
+        IrOp::ISub(a, b) => IrOp::ISub(r(a), r(b)),
+        IrOp::IMul(a, b) => IrOp::IMul(r(a), r(b)),
+        IrOp::Shl(a, b) => IrOp::Shl(r(a), r(b)),
+        IrOp::ShrU(a, b) => IrOp::ShrU(r(a), r(b)),
+        IrOp::ShrS(a, b) => IrOp::ShrS(r(a), r(b)),
+        IrOp::BitAnd(a, b) => IrOp::BitAnd(r(a), r(b)),
+        IrOp::BitOr(a, b) => IrOp::BitOr(r(a), r(b)),
+        IrOp::BitXor(a, b) => IrOp::BitXor(r(a), r(b)),
+        other => other,
+    }
+}

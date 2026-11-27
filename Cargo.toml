@@ -1,0 +1,55 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/cp-core",
+    "crates/cp-config",
+    "crates/cp-pe",
+    "crates/cp-gfx10",
+    "crates/cp-spirv",
+    "crates/cp-ir",
+    "crates/cp-bvh",
+    "crates/cp-cache",
+    "crates/cp-formats",
+    "crates/cp-mem",
+    "crates/cp-patches",
+    "crates/cp-hle",
+    "crates/cp-gpu",
+    "crates/cp-vk-sys",
+    "crates/cp-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+
+[workspace.dependencies]
+blake3 = "1.8"
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
+memchr = "2.7"
+pollster = "0.4"
+rayon = "1.10"
+wgpu = { version = "24", features = ["spirv"] }
+cp-core = { path = "crates/cp-core" }
+cp-config = { path = "crates/cp-config" }
+cp-pe = { path = "crates/cp-pe" }
+cp-gfx10 = { path = "crates/cp-gfx10" }
+cp-spirv = { path = "crates/cp-spirv" }
+cp-ir = { path = "crates/cp-ir" }
+cp-cache = { path = "crates/cp-cache" }
+cp-mem = { path = "crates/cp-mem" }
+cp-hle = { path = "crates/cp-hle" }
+cp-vk-sys = { path = "crates/cp-vk-sys" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+dbg_macro = "deny"

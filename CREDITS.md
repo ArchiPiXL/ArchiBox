@@ -1,0 +1,28 @@
+# Credits & Attributions
+
+`clean-port` is a clean-room, native Linux-first Rust rewrite targeting Vulkan 1.3+ and direct RDNA 2 (GFX10) → SPIR-V 1.6 compilation under strict `garde-fou` and `unsafe_code = "forbid"` guardrails.
+
+Its design builds directly on the research, format documentation, profiling, and open-source engineering of the Xbox Series compatibility community:
+
+## Upstream Research & Reference Projects
+
+| Project / Author | Key Contributions & Insights Referenced |
+| :--- | :--- |
+| **Marvisak** (`Marvisak/VIctory`) | Foundational Xbox Series HLE architecture, `DXBC`/`XDAT`/`XBCH`/`FSSM`/`SGD5`/`PS\0\x09` container layouts, GFX10 ISA decoding & CFG traversal, and inline BVH ray-intersection methodology. |
+| **avatarmanz** (`avatarmanz/VIctory-7900XTX`) | "Porting, not emulating" renderer patch architecture (patches 1–7), thin command lists, and CPU/GPU unified-memory bottleneck profiling. |
+| **Belobug** (`Belobug/VIctory-Belobug-AMD`) | Submission-prelude texture uploads, 16 GB VRAM budget capping, and AMD RDNA4 compatibility findings. |
+| **DexNom** (`DexNom/VIctory` / RayTime) | High-coverage GFX10 decoding & CFG analysis, Intel `clzero` trap-caching design, and ray-tracing BVH traversal validation. |
+| **LooperSalty & contributors** (`LooperSalty/AnyXboxX`, `codec-d/cool_fox`) | NVIDIA Wave32 lowering research (`VICTORY_WAVE32_NVIDIA`), stutter root-cause profiling (heap-scan and readback overhead breakdown). |
+| **brcly & contributors** (`brcly/TuxBox`) | Linux-first Xbox Series execution insights, Paired-Wave64-on-Wave32 validation (`paired_wave64`), and irreducible-CFG block-dispatcher strategies. |
+| **Valve / Mesa ACO** | AMD GFX10 (RDNA 2) hardware ISA encoding tables (`aco_opcodes.py`). |
+| **Khronos Group** | SPIR-V 1.6 specification, Vulkan 1.3 specification, and `spirv-val`. |
+| **wgpu-rs / naga contributors** | Safe Rust Vulkan backend and validated SPIR-V ingestion (`unsafe_code = "forbid"`). |
+| **ArchiPiXL** (`garde-fou`) | Automated complexity, modularity, clone-detection, and safety guardrails. |
+
+## `ArchiBox` (`clean-port`) Contributor Log
+
+Append an entry here when landing a milestone or crate:
+
+| Date | Contributor | Contribution |
+| :--- | :--- | :--- |
+| 2026-11-27 | **ArchiPiXL** | Phases 0–5: 15-crate zero-`unsafe` workspace (`cp-core` through `cp-gpu`), 100% console shader corpus decode + CFG (26,698 programs / 44.4M insts in 522 ms on a popular console title), direct GFX10 → IR → SPIR-V 1.6 compiler, Paired-Wave64-on-Wave32, live RTX 4090M GPU execution (compute, Morton detiler, 64-box ray-AABB, cached `GpuEngine`). |
