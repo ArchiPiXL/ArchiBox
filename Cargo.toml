@@ -30,6 +30,7 @@ memchr = "2.7"
 pollster = "0.4"
 rayon = "1.10"
 wgpu = { version = "24", features = ["spirv"] }
+winit = "0.30"
 cp-core = { path = "crates/cp-core" }
 cp-config = { path = "crates/cp-config" }
 cp-pe = { path = "crates/cp-pe" }

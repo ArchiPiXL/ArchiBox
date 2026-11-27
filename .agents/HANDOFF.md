@@ -55,3 +55,9 @@ Read the ADRs below before proposing structural changes so settled decisions are
   - `CP-006`: Zero-`unsafe` 5-DLL `HostBridge` (`cp-hle::bridge`) + `task bridge` CLI smoke check.
 - **Gate:** `task verify` PASS (`51/51` tests, `0` clippy warnings, `83` files / `0` `garde-fou` violations, `0` `unsafe` blocks).
 - **Recommended Next Pickup:** Commit & push `CP-004`–`CP-006`, then plan Phase 7 (live window swapchain / real PE loader / remaining 10 corpus shader lift fixes to reach 100.00%).
+
+### 2026-11-27 — 100.00% Corpus Compile & Phase 7 (Live Vulkan Window Swapchain)
+- **Completed:**
+  - `2385a94`: Decoded GFX10 `0xEB..=0xEF` scalar regs — **26,698 / 26,698 (100.00%)** corpus shaders compile to SPIR-V 1.6 in `963.9 ms` (`0` failures, `107/107` `spirv-val` valid).
+  - Phase 7: Added 100% safe `winit 0.30` + `wgpu` Vulkan Wayland/X11 swapchain window (`cp_vk_sys::window`) + `task window` CLI command.
+- **Gate:** `task verify` PASS (`53/53` tests, `0` clippy warnings, `85` files / `0` `garde-fou` violations, `0` `unsafe` blocks).

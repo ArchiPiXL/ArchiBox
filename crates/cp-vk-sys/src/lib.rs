@@ -4,6 +4,7 @@
 //! workspace maintains `unsafe_code = "forbid"` with zero `unsafe` blocks.
 
 mod render;
+pub mod window;
 
 use core::fmt;
 use std::borrow::Cow;

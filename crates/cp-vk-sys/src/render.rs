@@ -47,7 +47,11 @@ pub(crate) fn render_triangle(
     read_rgba8(device, &staging, (width, height, padded_row))
 }
 
-fn create_triangle_pipeline(device: &Device, shaders: (&[u32], &[u32])) -> wgpu::RenderPipeline {
+pub(crate) fn create_triangle_pipeline(
+    device: &Device,
+    shaders: (&[u32], &[u32]),
+    format: TextureFormat,
+) -> wgpu::RenderPipeline {
     let vs = device.create_shader_module(ShaderModuleDescriptor {
         label: Some("cp-vs"),
         source: ShaderSource::SpirV(Cow::Borrowed(shaders.0)),
@@ -57,7 +61,7 @@ fn create_triangle_pipeline(device: &Device, shaders: (&[u32], &[u32])) -> wgpu:
         source: ShaderSource::SpirV(Cow::Borrowed(shaders.1)),
     });
     let color_targets = [Some(ColorTargetState {
-        format: TextureFormat::Rgba8Unorm,
+        format,
         blend: None,
         write_mask: wgpu::ColorWrites::ALL,
     })];
@@ -91,7 +95,7 @@ fn submit_triangle_pass(
     targets: (&wgpu::Texture, &wgpu::Buffer, u32),
 ) {
     let (texture, staging, padded_row) = targets;
-    let pipeline = create_triangle_pipeline(device, shaders);
+    let pipeline = create_triangle_pipeline(device, shaders, TextureFormat::Rgba8Unorm);
     let view = texture.create_view(&TextureViewDescriptor::default());
     let mut encoder = device.create_command_encoder(&CommandEncoderDescriptor::default());
     {

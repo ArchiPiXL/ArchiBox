@@ -10,6 +10,8 @@ mod decode_corpus;
 use cp_config::RuntimeConfig;
 use cp_hle::{HleLibrary, HostBridge, VirtualFs, XMemArena};
 use cp_patches::PatchRegistry;
+use cp_spirv::graphics::{emit_fullscreen_triangle_vs, emit_solid_color_ps};
+use cp_vk_sys::window::{WindowConfig, run_triangle_window};
 use std::env;
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -22,6 +24,7 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Some("bridge-check") => run_bridge_check(),
+        Some("window") => run_window(),
         Some("inspect-corpus") => run_with_path(
             args.get(1).map(String::as_str),
             corpus::inspect_file,
@@ -95,10 +98,26 @@ fn run_with_path<T>(
     }
 }
 
+fn run_window() -> ExitCode {
+    let vs = emit_fullscreen_triangle_vs();
+    let ps = emit_solid_color_ps([0.15, 0.45, 0.95, 1.0]);
+    match run_triangle_window(WindowConfig::default(), &vs, &ps) {
+        Ok(frames) => {
+            println!("Presented {frames} Vulkan swapchain frame(s)");
+            ExitCode::SUCCESS
+        }
+        Err(err) => {
+            eprintln!("window failed: {err}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
 fn print_usage() {
     eprintln!("Usage:");
     eprintln!("  clean-port profile");
     eprintln!("  clean-port bridge-check");
+    eprintln!("  clean-port window");
     eprintln!("  clean-port inspect-corpus <path-to-sgd5-archive>");
     eprintln!("  clean-port decode-corpus <path-to-sgd5-archive>");
     eprintln!("  clean-port compile-corpus <path-to-sgd5-archive>");

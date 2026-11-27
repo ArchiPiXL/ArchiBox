@@ -50,3 +50,8 @@ tasks:
     desc: Verify HLE host execution bridge and bound modules
     cmds:
       - cargo run --bin clean-port -- bridge-check
+
+  window:
+    desc: Open a live native Vulkan 1.3 swapchain window (Wayland/X11)
+    cmds:
+      - cargo run --bin clean-port -- window
