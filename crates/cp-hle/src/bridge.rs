@@ -21,7 +21,36 @@ pub enum HleLibrary {
     XGameRuntime,
     /// `DirectStorage` asynchronous asset reads (`dstorage_xs.dll`).
     DStorage,
+    /// Hardware BVH acceleration structure builder (`XboxBvhBuilder.dll`).
+    XboxBvh,
+    /// Console audio hardware (`xapu.dll`, `AcpHal.dll`).
+    ConsoleAudio,
+    /// GDK HTTP / telemetry client (`libHttpClient.GDK.dll`).
+    GdkHttp,
+    /// Upscaler loader (`amd_fidelityfx_loader_xbox.dll`).
+    Upscaler,
+    /// Console platform & video codec extensions (`chad.dll`, `XCRDAPI.dll`, `bink2*`).
+    PlatformExt,
 }
+
+const HLE_DLL_MAP: &[(&str, HleLibrary)] = &[
+    ("d3d12_xs", HleLibrary::D3d12Xs),
+    ("d3d12_x", HleLibrary::D3d12Xs),
+    ("xmem", HleLibrary::XMem),
+    ("kernelx", HleLibrary::XMem),
+    ("xg_xs", HleLibrary::XgXs),
+    ("xg_x", HleLibrary::XgXs),
+    ("xgameruntime", HleLibrary::XGameRuntime),
+    ("dstorage_xs", HleLibrary::DStorage),
+    ("dstorage", HleLibrary::DStorage),
+    ("xboxbvhbuilder", HleLibrary::XboxBvh),
+    ("xapu", HleLibrary::ConsoleAudio),
+    ("acphal", HleLibrary::ConsoleAudio),
+    ("libhttpclient.gdk", HleLibrary::GdkHttp),
+    ("amd_fidelityfx_loader_xbox", HleLibrary::Upscaler),
+    ("chad", HleLibrary::PlatformExt),
+    ("xcrdapi", HleLibrary::PlatformExt),
+];
 
 impl HleLibrary {
     /// Classifies a guest DLL filename (case-insensitive) into an HLE module.
@@ -29,14 +58,12 @@ impl HleLibrary {
     pub fn from_dll_name(name: &str) -> Option<Self> {
         let lower = name.to_ascii_lowercase();
         let stem = lower.strip_suffix(".dll").unwrap_or(&lower);
-        match stem {
-            "d3d12_xs" | "d3d12_x" => Some(Self::D3d12Xs),
-            "xmem" | "kernelx" => Some(Self::XMem),
-            "xg_xs" | "xg_x" => Some(Self::XgXs),
-            "xgameruntime" => Some(Self::XGameRuntime),
-            "dstorage_xs" | "dstorage" => Some(Self::DStorage),
-            _ => None,
+        if stem.starts_with("bink2") {
+            return Some(Self::PlatformExt);
         }
+        HLE_DLL_MAP
+            .iter()
+            .find_map(|&(key, lib)| (key == stem).then_some(lib))
     }
 }
 
@@ -80,7 +107,7 @@ impl HostBridge {
         let patches_applied = self.patches.apply_all(guest_image)?;
         Ok(BootSummary {
             patches_applied,
-            modules_bound: 5,
+            modules_bound: 10,
         })
     }
 
@@ -106,7 +133,7 @@ impl HostBridge {
                 dispatch_d3d12_xs(&mut self.cmdlist, &mut self.frame_index, symbol, arg)
             }
             HleLibrary::XgXs => dispatch_xg_xs(symbol, arg),
-            HleLibrary::XGameRuntime | HleLibrary::DStorage => dispatch_runtime(lib, symbol),
+            other => dispatch_runtime(other, symbol),
         }
     }
 

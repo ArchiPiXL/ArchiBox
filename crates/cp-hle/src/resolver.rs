@@ -27,6 +27,9 @@ const WIN32_STEMS: &[&str] = &[
     "gdi32",
     "combase",
     "oleaut32",
+    "mfplat",
+    "mfreadwrite",
+    "gameinput",
 ];
 
 /// Resolution target for an imported guest DLL.

@@ -64,6 +64,29 @@ pub(crate) fn dispatch_runtime(lib: HleLibrary, symbol: &str) -> Result<u64, Str
     match (lib, symbol) {
         (HleLibrary::XGameRuntime, "XGameRuntimeInitialize") => Ok(0),
         (HleLibrary::DStorage, "DStorageCreateQueue") => Ok(1),
+        (
+            HleLibrary::XboxBvh
+            | HleLibrary::ConsoleAudio
+            | HleLibrary::GdkHttp
+            | HleLibrary::Upscaler
+            | HleLibrary::PlatformExt,
+            sym,
+        ) => Ok(dispatch_ext_stub(lib, sym)),
         _ => Err(format!("unimplemented HLE import {lib:?}::{symbol}")),
     }
+}
+
+fn dispatch_ext_stub(lib: HleLibrary, symbol: &str) -> u64 {
+    let lower = symbol.to_ascii_lowercase();
+    if lower.contains("create") || lower.contains("open") || lower.contains("alloc") {
+        let tag = match lib {
+            HleLibrary::XboxBvh => 0xB000_0001,
+            HleLibrary::ConsoleAudio => 0xA000_0001,
+            HleLibrary::GdkHttp => 0xC000_0001,
+            HleLibrary::Upscaler => 0xF000_0001,
+            _ => 0xE000_0001,
+        };
+        return tag;
+    }
+    0
 }

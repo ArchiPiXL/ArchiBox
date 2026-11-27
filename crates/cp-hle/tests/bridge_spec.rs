@@ -24,7 +24,7 @@ fn host_bridge_boots_patched_image_and_dispatches_all_five_hle_modules() -> Resu
     let mut image = vec![0x00, 0x01, 0x02, 0x03, 0x90, 0x90, 0xCC];
     let boot = bridge.boot_image(&mut image).map_err(|e| e.to_string())?;
     assert_eq!(boot.patches_applied, 1);
-    assert_eq!(boot.modules_bound, 5);
+    assert_eq!(boot.modules_bound, 10);
     assert_eq!(&image[4..6], &[0xEB, 0x00]);
 
     assert_eq!(
@@ -103,6 +103,22 @@ fn classifies_hle_proton_and_missing_dll_routes() {
     assert_eq!(
         classify_dll_route("api-ms-win-core-heap-l1-1-0.dll"),
         ImportRoute::ProtonWin32
+    );
+    assert_eq!(
+        classify_dll_route("MFPlat.DLL"),
+        ImportRoute::ProtonWin32
+    );
+    assert_eq!(
+        classify_dll_route("XboxBvhBuilder.dll"),
+        ImportRoute::Hle(HleLibrary::XboxBvh)
+    );
+    assert_eq!(
+        classify_dll_route("xapu.dll"),
+        ImportRoute::Hle(HleLibrary::ConsoleAudio)
+    );
+    assert_eq!(
+        classify_dll_route("libHttpClient.GDK.dll"),
+        ImportRoute::Hle(HleLibrary::GdkHttp)
     );
     assert_eq!(
         classify_dll_route("xsapi_xs.dll"),
