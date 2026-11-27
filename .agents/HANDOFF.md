@@ -135,3 +135,7 @@ Read the ADRs below before proposing structural changes so settled decisions are
 ### 2026-11-27 — Phase 20 (Headless PNG Screenshot & AI Visual Regression Harness)
 - **Completed:** Added zero-dep RGBA8 PNG encoder (`cp-gpu::png`), periodic `ScreenshotRecorder` + JSONL manifest (`cp-gpu::screenshot`), serialized `VK_INIT_LOCK` in `cp-vk-sys` for rock-solid parallel GPU tests, and live headless `visual_regression_spec` rendering `rgb-gradient` & raw GFX10 `EXP` shaders on RTX 4090M without X11/Wayland.
 - **Gate:** `task verify` PASS (`79/79` tests, `0` clippy warnings, `117` files / `0` `garde-fou` violations, `0` `unsafe` blocks).
+
+### 2026-11-27 — Phase 21 (`task snapshot` Headless GPU PNG & AI Anomaly CLI)
+- **Completed:** Added `clean-port snapshot [archive]` (`task snapshot`, `crates/cp-cli/src/snapshot.rs`) rendering reference + corpus `PS` shaders headless on RTX 4090M (`231 ms`) into `target/screenshots/snapshot/` with PNGs, `manifest.jsonl`, and black-screen suspect flags.
+- **Gate:** `task verify` PASS (`79/79` tests, `0` clippy warnings, `118` files / `0` `garde-fou` violations, `0` `unsafe` blocks).

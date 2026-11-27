@@ -7,7 +7,7 @@ use cp_spirv::validate_vulkan13;
 use cp_vk_sys::window::{WindowConfig, run_triangle_window};
 use std::process::ExitCode;
 
-pub(crate) fn run_gfx10_window() -> ExitCode {
+pub(crate) fn demo_gfx10_ps() -> Result<Vec<u32>, String> {
     let words: [u32; 7] = [
         (0x3F_u32 << 25) | (0x01 << 9) | 0xF0,             // v_mov_b32 v0, 0.5
         (0x3F_u32 << 25) | (1 << 17) | (0x01 << 9) | 0xF2, // v_mov_b32 v1, 1.0
@@ -18,7 +18,11 @@ pub(crate) fn run_gfx10_window() -> ExitCode {
         (0x17F_u32 << 23) | (0x01 << 16),                  // s_endpgm
     ];
     let bytes: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
-    let ps = match compile_gfx10_ps(&bytes) {
+    compile_gfx10_ps(&bytes)
+}
+
+pub(crate) fn run_gfx10_window() -> ExitCode {
+    let ps = match demo_gfx10_ps() {
         Ok(spirv) => spirv,
         Err(err) => {
             eprintln!("GFX10 compile failed: {err}");

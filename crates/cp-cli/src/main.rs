@@ -8,6 +8,7 @@ mod corpus;
 mod decode_corpus;
 mod gfx_demo;
 mod pe_inspect;
+mod snapshot;
 
 use cp_config::RuntimeConfig;
 use cp_hle::{HleLibrary, HostBridge, VirtualFs, XMemArena};
@@ -20,7 +21,9 @@ use std::process::ExitCode;
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
-    match args.first().map(String::as_str) {
+    let cmd = args.first().map(String::as_str);
+    let target = args.get(1).map(String::as_str);
+    match cmd {
         Some("profile") => {
             print_profile();
             ExitCode::SUCCESS
@@ -28,31 +31,26 @@ fn main() -> ExitCode {
         Some("bridge-check") => run_bridge_check(),
         Some("window") => run_window(),
         Some("window-gfx10") => gfx_demo::run_gfx10_window(),
-        Some("inspect-pe") => run_with_path(
-            args.get(1).map(String::as_str),
-            pe_inspect::inspect_file,
-            pe_inspect::print_report,
-        ),
-        Some("map-pe") => run_with_path(
-            args.get(1).map(String::as_str),
-            pe_inspect::map_file,
-            pe_inspect::print_map_report,
-        ),
-        Some("inspect-corpus") => run_with_path(
-            args.get(1).map(String::as_str),
-            corpus::inspect_file,
-            corpus::print_report,
-        ),
-        Some("decode-corpus") => run_with_path(
-            args.get(1).map(String::as_str),
-            decode_corpus::run_file,
-            decode_corpus::print_report,
-        ),
-        Some("compile-corpus") => run_with_path(
-            args.get(1).map(String::as_str),
-            compile_corpus::run_file,
-            compile_corpus::print_report,
-        ),
+        Some("snapshot") => snapshot::run_snapshot(target),
+        Some(other) => dispatch_path_cmd(other, target),
+        None => {
+            print_usage();
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn dispatch_path_cmd(cmd: &str, path: Option<&str>) -> ExitCode {
+    match cmd {
+        "inspect-pe" => run_with_path(path, pe_inspect::inspect_file, pe_inspect::print_report),
+        "map-pe" => run_with_path(path, pe_inspect::map_file, pe_inspect::print_map_report),
+        "inspect-corpus" => run_with_path(path, corpus::inspect_file, corpus::print_report),
+        "decode-corpus" => {
+            run_with_path(path, decode_corpus::run_file, decode_corpus::print_report)
+        }
+        "compile-corpus" => {
+            run_with_path(path, compile_corpus::run_file, compile_corpus::print_report)
+        }
         _ => {
             print_usage();
             ExitCode::FAILURE
@@ -132,6 +130,7 @@ fn print_usage() {
     eprintln!("  clean-port bridge-check");
     eprintln!("  clean-port window");
     eprintln!("  clean-port window-gfx10");
+    eprintln!("  clean-port snapshot [optional-path-to-sgd5-archive]");
     eprintln!("  clean-port inspect-pe <path-to-pe64-exe>");
     eprintln!("  clean-port map-pe <path-to-pe64-exe>");
     eprintln!("  clean-port inspect-corpus <path-to-sgd5-archive>");

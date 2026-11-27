@@ -70,3 +70,8 @@ tasks:
     desc: Map a PE64 executable in 64 KiB virtual memory, relocate DIR64, and patch IAT
     cmds:
       - cargo run --release --bin clean-port -- map-pe "{{.PE_PATH}}"
+
+  snapshot:
+    desc: Render headless GPU PNG screenshots + AI anomaly manifest (no X11/Wayland needed)
+    cmds:
+      - cargo run --release --bin clean-port -- snapshot "{{.SHADER_ARCHIVE}}"
