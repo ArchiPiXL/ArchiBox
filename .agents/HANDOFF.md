@@ -131,3 +131,7 @@ Read the ADRs below before proposing structural changes so settled decisions are
   - `19D`: 4K `UpscalerPreset` matrix (`Quality`/`Balanced`/`Performance`/`Native4K`/`SeriesS1080p`) & microsecond frame-pacing intervals (`cp-config::upscaler`).
   - `19E`: `AmbientRtBand` RT indirect-light clamping & smooth settle curve (`cp-config::lighting`).
 - **Gate:** `task verify` PASS (`78/78` tests, `0` clippy warnings, `114` files / `0` `garde-fou` violations, `0` `unsafe` blocks).
+
+### 2026-11-27 — Phase 20 (Headless PNG Screenshot & AI Visual Regression Harness)
+- **Completed:** Added zero-dep RGBA8 PNG encoder (`cp-gpu::png`), periodic `ScreenshotRecorder` + JSONL manifest (`cp-gpu::screenshot`), serialized `VK_INIT_LOCK` in `cp-vk-sys` for rock-solid parallel GPU tests, and live headless `visual_regression_spec` rendering `rgb-gradient` & raw GFX10 `EXP` shaders on RTX 4090M without X11/Wayland.
+- **Gate:** `task verify` PASS (`79/79` tests, `0` clippy warnings, `117` files / `0` `garde-fou` violations, `0` `unsafe` blocks).

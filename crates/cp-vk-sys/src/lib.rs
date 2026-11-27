@@ -10,7 +10,7 @@ pub mod window;
 
 use core::fmt;
 use std::borrow::Cow;
-use std::sync::mpsc;
+use std::sync::{Mutex, mpsc};
 use wgpu::{
     Backends, BindGroupDescriptor, BindGroupEntry, BufferDescriptor, BufferUsages,
     CommandEncoderDescriptor, ComputePassDescriptor, ComputePipelineDescriptor, DeviceDescriptor,
@@ -59,12 +59,17 @@ pub struct ComputeDevice {
     info: DeviceInfo,
 }
 
+static VK_INIT_LOCK: Mutex<()> = Mutex::new(());
+
 impl ComputeDevice {
     /// Initializes the Vulkan backend and opens the highest-performance GPU.
     ///
     /// # Errors
     /// Returns [`VkError`] if no Vulkan compute adapter is available.
     pub fn new() -> Result<Self, VkError> {
+        let _guard = VK_INIT_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let instance = Instance::new(&InstanceDescriptor {
             backends: Backends::VULKAN,
             ..Default::default()
