@@ -1,6 +1,6 @@
 //! TDD spec for the zero-`unsafe` HLE host execution bridge (`cp-hle` + `cp-patches`).
 
-use cp_hle::{GpuCmd, HleLibrary, HostBridge, VirtualFs, XMemArena};
+use cp_hle::{GpuCmd, HleLibrary, HostBridge, ImportRoute, VirtualFs, XMemArena, classify_dll_route};
 use cp_patches::{BytePatch, PatchRegistry};
 use std::path::PathBuf;
 
@@ -92,4 +92,20 @@ fn dispatches_all_17_retail_console_hle_imports() -> Result<(), String> {
         9
     );
     Ok(())
+}
+
+#[test]
+fn classifies_hle_proton_and_missing_dll_routes() {
+    assert_eq!(
+        classify_dll_route("d3d12_xs.dll"),
+        ImportRoute::Hle(HleLibrary::D3d12Xs)
+    );
+    assert_eq!(
+        classify_dll_route("api-ms-win-core-heap-l1-1-0.dll"),
+        ImportRoute::ProtonWin32
+    );
+    assert_eq!(
+        classify_dll_route("xsapi_xs.dll"),
+        ImportRoute::MissingXbox
+    );
 }

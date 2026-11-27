@@ -1,6 +1,6 @@
-//! CLI `inspect-pe` handler: parses PE64 headers, sections, and HLE DLL imports.
+//! CLI `inspect-pe` handler: parses PE64 headers, sections, and HLE/Proton import audit.
 
-use cp_hle::HleLibrary;
+use cp_hle::{ImportRoute, classify_dll_route};
 use cp_pe::Pe64Image;
 use std::fs;
 
@@ -20,25 +20,36 @@ pub(crate) fn print_report(path: &str, pe: &Pe64Image) {
             sec.name, sec.virtual_address, sec.virtual_size, sec.raw_offset, sec.raw_size
         );
     }
+    print_import_audit(pe);
+}
+
+fn print_import_audit(pe: &Pe64Image) {
     let total_syms: usize = pe.imports.iter().map(|d| d.symbols.len()).sum();
-    let hle_hits: Vec<(&str, HleLibrary, &[String])> = pe
-        .imports
-        .iter()
-        .filter_map(|d| {
-            HleLibrary::from_dll_name(&d.name)
-                .map(|lib| (d.name.as_str(), lib, d.symbols.as_slice()))
-        })
-        .collect();
+    let mut hle = Vec::new();
+    let mut proton_count = 0usize;
+    let mut missing = Vec::new();
+    for dll in &pe.imports {
+        match classify_dll_route(&dll.name) {
+            ImportRoute::Hle(lib) => hle.push((dll, lib)),
+            ImportRoute::ProtonWin32 => proton_count += 1,
+            ImportRoute::MissingXbox => missing.push(dll),
+        }
+    }
     println!(
-        "Imports:        {} DLLs ({} symbols), {} matched HLE modules",
+        "Imports:        {} DLLs ({} symbols) -> {} HLE, {} Proton/Win32, {} MissingXbox",
         pe.imports.len(),
         total_syms,
-        hle_hits.len()
+        hle.len(),
+        proton_count,
+        missing.len()
     );
-    for (dll, lib, syms) in hle_hits {
-        println!("  [HLE:{lib:?}] {dll} ({} imports)", syms.len());
-        for sym in syms {
+    for (dll, lib) in hle {
+        println!("  [HLE:{lib:?}] {} ({} imports)", dll.name, dll.symbols.len());
+        for sym in &dll.symbols {
             println!("    - {sym}");
         }
+    }
+    for dll in missing {
+        println!("  [MISSING] {} ({} imports)", dll.name, dll.symbols.len());
     }
 }
