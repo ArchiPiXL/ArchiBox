@@ -21,11 +21,12 @@ pub(crate) fn print_report(path: &str, pe: &Pe64Image) {
         );
     }
     let total_syms: usize = pe.imports.iter().map(|d| d.symbols.len()).sum();
-    let hle_hits: Vec<(&str, HleLibrary, usize)> = pe
+    let hle_hits: Vec<(&str, HleLibrary, &[String])> = pe
         .imports
         .iter()
         .filter_map(|d| {
-            HleLibrary::from_dll_name(&d.name).map(|lib| (d.name.as_str(), lib, d.symbols.len()))
+            HleLibrary::from_dll_name(&d.name)
+                .map(|lib| (d.name.as_str(), lib, d.symbols.as_slice()))
         })
         .collect();
     println!(
@@ -34,7 +35,10 @@ pub(crate) fn print_report(path: &str, pe: &Pe64Image) {
         total_syms,
         hle_hits.len()
     );
-    for (dll, lib, count) in hle_hits {
-        println!("  [HLE:{lib:?}] {dll} ({count} imports)");
+    for (dll, lib, syms) in hle_hits {
+        println!("  [HLE:{lib:?}] {dll} ({} imports)", syms.len());
+        for sym in syms {
+            println!("    - {sym}");
+        }
     }
 }

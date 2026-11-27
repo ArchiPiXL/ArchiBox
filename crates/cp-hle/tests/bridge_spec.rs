@@ -46,3 +46,50 @@ fn host_bridge_boots_patched_image_and_dispatches_all_five_hle_modules() -> Resu
     assert_eq!(HleLibrary::from_dll_name("unknown.dll"), None);
     Ok(())
 }
+
+#[test]
+fn dispatches_all_17_retail_console_hle_imports() -> Result<(), String> {
+    let vfs = VirtualFs::new(
+        PathBuf::from("/mnt/game"),
+        PathBuf::from("/tmp/cp-temp"),
+        PathBuf::from("/tmp/cp-user"),
+    );
+    let mut bridge = HostBridge::new(vfs, XMemArena::new(4 * 1024 * 1024), PatchRegistry::new());
+
+    let xmem_syms = [
+        "XMemAlloc",
+        "XMemAllocDefault",
+        "XMemAllocatePhysicalPages",
+        "XMemFree",
+        "XMemFreeDefault",
+        "XMemFreePhysicalPages",
+        "XMemGetWorkingSetStatistics",
+        "XMemIsToolsMemAvailable",
+        "XMemMapPhysicalPages",
+        "XMemMapPhysicalPagesScatter",
+        "XMemTransferMemory",
+        "XMemVirtualAlloc",
+    ];
+    for sym in xmem_syms {
+        bridge.dispatch_import(HleLibrary::XMem, sym, 65_536)?;
+    }
+
+    let d3d_dev = bridge.dispatch_import(HleLibrary::D3d12Xs, "D3D12XboxCreateDevice", 0)?;
+    assert_ne!(d3d_dev, 0);
+    assert_eq!(
+        bridge.dispatch_import(HleLibrary::D3d12Xs, "D3D12ConfigureVirtualMemoryX", 0)?,
+        0
+    );
+    assert_eq!(
+        bridge.dispatch_import(HleLibrary::D3d12Xs, "D3D12SerializeVersionedRootSignature", 0)?,
+        0
+    );
+
+    let xg_comp = bridge.dispatch_import(HleLibrary::XgXs, "XGCreateTextureComputer", 0)?;
+    assert_ne!(xg_comp, 0);
+    assert_eq!(
+        bridge.dispatch_import(HleLibrary::XgXs, "XGSuggestSwizzleMode", 0)?,
+        9
+    );
+    Ok(())
+}

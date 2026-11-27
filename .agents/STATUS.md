@@ -2,7 +2,7 @@
 
 - **Last Verified:** 2026-11-27
 - **Target Primary Host:** CachyOS Linux, Intel Core i9-13900HX, NVIDIA RTX 4090 Laptop (Ada Lovelace / Wave32 / 16 GB VRAM), 30 GiB RAM
-- **Gate Status:** `task verify` **PASS** (`58/58` tests, `0` clippy warnings, `95` files / `0` `garde-fou` violations, `0` `unsafe` blocks)
+- **Gate Status:** `task verify` **PASS** (`59/59` tests, `0` clippy warnings, `96` files / `0` `garde-fou` violations, `0` `unsafe` blocks)
 
 ## Crate Inventory (15 Crates)
 
@@ -19,7 +19,7 @@
 | `cp-formats` | `BCPack` rANS codec, 256B micro-tile & 64 KiB `64KB_S`/`64KB_D` GPU detilers | 5 | **RTX 4090M live** |
 | `cp-mem` | 64 KiB dirty-page bitset coalescer + LRU `BudgetPool` | 2 | — |
 | `cp-patches` | Atomic, byte-verified `"porting, not emulating"` patch registry | 1 | — |
-| `cp-hle` | Pure `VirtualFs`, `XMemArena`, `ThinCommandList`, and 5-DLL `HostBridge` | 4 | — |
+| `cp-hle` | Pure `VirtualFs`, `XMemArena`, `ThinCommandList`, `HostBridge` (all 17 retail HLE imports) | 5 | — |
 | `cp-gpu` | End-to-end `GpuEngine` + `PE64→HostBridge→Vulkan` `BootSession` | 4 | **RTX 4090M live** |
 | `cp-vk-sys` | 100% safe Vulkan compute, offscreen render pass & `winit` swapchain window | 2 | **RTX 4090M live** |
 | `cp-cli` | Native Linux CLI (`profile`, `bridge`, `pe`, `window`, `window:gfx10`, `*-corpus`) | 0 | Real `SGD5` corpus |

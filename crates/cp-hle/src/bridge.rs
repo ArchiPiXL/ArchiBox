@@ -3,6 +3,7 @@
 //! Routes guest imports (`d3d12_xs`, `xmem`, `xg_xs`, `xgameruntime`, `dstorage`)
 //! into pure state machines so a Proton/Linux PE loader shim stays cleanly isolated.
 
+use crate::imports::{dispatch_d3d12_xs, dispatch_runtime, dispatch_xg_xs, dispatch_xmem};
 use crate::{GpuCmd, ThinCommandList, VirtualFs, XMemArena};
 use cp_patches::{PatchError, PatchRegistry};
 use std::path::PathBuf;
@@ -99,22 +100,13 @@ impl HostBridge {
         symbol: &str,
         arg: u64,
     ) -> Result<u64, String> {
-        match (lib, symbol) {
-            (HleLibrary::XMem, "XMemAlloc") => self
-                .arena
-                .alloc(arg)
-                .map(|r| r.start)
-                .ok_or_else(|| format!("XMemAlloc out of memory for {arg} bytes")),
-            (HleLibrary::D3d12Xs, "DispatchMesh") => {
-                self.frame_index += 1;
-                let x = u32::try_from(arg.max(1)).unwrap_or(1);
-                self.cmdlist.record(GpuCmd::DispatchMesh([x, 1, 1]));
-                Ok(self.frame_index)
+        match lib {
+            HleLibrary::XMem => dispatch_xmem(&mut self.arena, symbol, arg),
+            HleLibrary::D3d12Xs => {
+                dispatch_d3d12_xs(&mut self.cmdlist, &mut self.frame_index, symbol, arg)
             }
-            (HleLibrary::XgXs, "Compute64KbAlignedSize") => Ok(arg.max(1).div_ceil(65_536) * 65_536),
-            (HleLibrary::XGameRuntime, "XGameRuntimeInitialize") => Ok(0),
-            (HleLibrary::DStorage, "DStorageCreateQueue") => Ok(1),
-            _ => Err(format!("unimplemented HLE import {lib:?}::{symbol}")),
+            HleLibrary::XgXs => dispatch_xg_xs(symbol, arg),
+            HleLibrary::XGameRuntime | HleLibrary::DStorage => dispatch_runtime(lib, symbol),
         }
     }
 

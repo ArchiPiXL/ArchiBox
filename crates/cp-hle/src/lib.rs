@@ -2,6 +2,7 @@
 
 mod bridge;
 mod cmdlist;
+mod imports;
 mod vfs;
 mod xmem;
 

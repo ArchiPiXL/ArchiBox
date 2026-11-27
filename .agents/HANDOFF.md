@@ -80,3 +80,9 @@ Read the ADRs below before proposing structural changes so settled decisions are
   - Verified `task pe` on a real 120 MB retail console PE64 binary: 10 sections, 68 DLLs (587 symbols), matching `xmem.dll` (12), `d3d12_xs.dll` (3), and `xg_xs.dll` (2).
   - Implemented `cp_gpu::boot::run_boot_session` wiring `Pe64Image → PatchRegistry → HostBridge → GpuEngine` end-to-end, verified live on RTX 4090M (`boot_loop_spec`).
 - **Gate:** `task verify` PASS (`58/58` tests, `0` clippy warnings, `95` files / `0` `garde-fou` violations, `0` `unsafe` blocks).
+
+### 2026-11-27 — Phase 11 (All 17 Retail Console HLE Imports Implemented)
+- **Completed:**
+  - Extended `task pe` (`pe_inspect.rs`) to list exact imported symbol names for every matched HLE DLL.
+  - Implemented pure zero-`unsafe` dispatchers in `crates/cp-hle/src/imports.rs` for all 17 real console imports: 12 `xmem.dll` (`XMemAlloc*`, `XMemFree*`, `XMem*PhysicalPages*`, `XMemTransferMemory`, `XMemVirtualAlloc`), 3 `d3d12_xs.dll` (`D3D12XboxCreateDevice`, `D3D12ConfigureVirtualMemoryX`, `D3D12SerializeVersionedRootSignature`), and 2 `xg_xs.dll` (`XGCreateTextureComputer`, `XGSuggestSwizzleMode`).
+- **Gate:** `task verify` PASS (`59/59` tests, `0` clippy warnings, `96` files / `0` `garde-fou` violations, `0` `unsafe` blocks).
