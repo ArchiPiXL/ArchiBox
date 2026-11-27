@@ -86,3 +86,10 @@ Read the ADRs below before proposing structural changes so settled decisions are
   - Extended `task pe` (`pe_inspect.rs`) to list exact imported symbol names for every matched HLE DLL.
   - Implemented pure zero-`unsafe` dispatchers in `crates/cp-hle/src/imports.rs` for all 17 real console imports: 12 `xmem.dll` (`XMemAlloc*`, `XMemFree*`, `XMem*PhysicalPages*`, `XMemTransferMemory`, `XMemVirtualAlloc`), 3 `d3d12_xs.dll` (`D3D12XboxCreateDevice`, `D3D12ConfigureVirtualMemoryX`, `D3D12SerializeVersionedRootSignature`), and 2 `xg_xs.dll` (`XGCreateTextureComputer`, `XGSuggestSwizzleMode`).
 - **Gate:** `task verify` PASS (`59/59` tests, `0` clippy warnings, `96` files / `0` `garde-fou` violations, `0` `unsafe` blocks).
+
+### 2026-11-27 — Phase 12 (68-DLL Audit, Multi-Stage `VS`/`PS`/`CS` Corpus Compile, PE64 `.reloc` Mapper)
+- **Completed:**
+  - `12A` (`5ee5bb1`): `ImportRoute` classifier (`cp-hle::resolver`) + full PE64 DLL audit (`68` DLLs: `3` HLE, `54` Proton/Win32, `11` remaining).
+  - `12B` (`e354065`): Real multi-stage corpus compiler (`VS=2,626`, `PS=12,101`, `CS=11,971` = **26,698 / 26,698 = 100.00%** in `1.13 s`, `107/107` `spirv-val` valid).
+  - `12C`: Zero-`unsafe` 64 KiB-aligned `MappedPe64` section mapper & `.reloc` (`IMAGE_REL_BASED_DIR64`) relocation engine (`cp-pe::mapper`).
+- **Gate:** `task verify` PASS (`61/61` tests, `0` clippy warnings, `98` files / `0` `garde-fou` violations, `0` `unsafe` blocks).

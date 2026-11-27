@@ -1,6 +1,6 @@
 //! TDD spec for pure PE64 (`PE32+` AMD64) header, section, and import-table parsing.
 
-use cp_pe::Pe64Image;
+use cp_pe::{MappedPe64, Pe64Image};
 
 fn write_u16(buf: &mut [u8], off: usize, val: u16) {
     buf[off..off + 2].copy_from_slice(&val.to_le_bytes());
@@ -70,5 +70,38 @@ fn parses_pe64_headers_sections_and_dll_imports() -> Result<(), String> {
     assert_eq!(pe.imports.len(), 1);
     assert_eq!(pe.imports[0].name, "d3d12_xs.dll");
     assert_eq!(pe.imports[0].symbols, vec!["DispatchMesh"]);
+    Ok(())
+}
+
+#[test]
+fn maps_pe64_sections_and_applies_dir64_base_relocations() -> Result<(), String> {
+    let mut raw = build_synthetic_pe64();
+    // Convert section 1 (.idata) into a 3rd section or add .reloc at 0x178 (3 sections total)
+    raw.resize(0x800, 0);
+    write_u16(&mut raw, 0x86, 3); // 3 sections
+    // Place a 64-bit pointer inside .text at file 0x208 (RVA 0x1008)
+    write_u64(&mut raw, 0x208, 0x0001_4000_1234);
+    // Section 2 (.reloc) at 0x178: RVA 0x3000, raw 0x600, size 0x200
+    write_cstr(&mut raw, 0x178, ".reloc");
+    write_u32(&mut raw, 0x178 + 8, 12);
+    write_u32(&mut raw, 0x178 + 12, 0x3000);
+    write_u32(&mut raw, 0x178 + 16, 0x200);
+    write_u32(&mut raw, 0x178 + 20, 0x600);
+    // Reloc block at 0x600: page_rva = 0x1000, block_size = 12, entry0 = DIR64(10) | 0x008
+    write_u32(&mut raw, 0x600, 0x1000);
+    write_u32(&mut raw, 0x604, 12);
+    write_u16(&mut raw, 0x608, (10 << 12) | 0x008);
+
+    let pe = Pe64Image::parse(&raw).map_err(|e| e.to_string())?;
+    let mapped = MappedPe64::map(&raw, &pe, 0x0002_0000_0000).map_err(|e| e.to_string())?;
+    assert_eq!(mapped.entry_va, 0x0002_0000_1000);
+    assert_eq!(mapped.relocs_applied, 1);
+    assert_eq!(mapped.memory.len() % 65_536, 0);
+    let relocated = u64::from_le_bytes(
+        mapped.memory[0x1008..0x1010]
+            .try_into()
+            .map_err(|_| String::from("slice len"))?,
+    );
+    assert_eq!(relocated, 0x0002_0000_1234);
     Ok(())
 }
