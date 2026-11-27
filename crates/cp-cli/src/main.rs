@@ -6,6 +6,7 @@
 mod compile_corpus;
 mod corpus;
 mod decode_corpus;
+mod gfx_demo;
 mod pe_inspect;
 
 use cp_config::RuntimeConfig;
@@ -26,6 +27,7 @@ fn main() -> ExitCode {
         }
         Some("bridge-check") => run_bridge_check(),
         Some("window") => run_window(),
+        Some("window-gfx10") => gfx_demo::run_gfx10_window(),
         Some("inspect-pe") => run_with_path(
             args.get(1).map(String::as_str),
             pe_inspect::inspect_file,
@@ -124,6 +126,7 @@ fn print_usage() {
     eprintln!("  clean-port profile");
     eprintln!("  clean-port bridge-check");
     eprintln!("  clean-port window");
+    eprintln!("  clean-port window-gfx10");
     eprintln!("  clean-port inspect-pe <path-to-pe64-exe>");
     eprintln!("  clean-port inspect-corpus <path-to-sgd5-archive>");
     eprintln!("  clean-port decode-corpus <path-to-sgd5-archive>");

@@ -56,6 +56,11 @@ tasks:
     cmds:
       - cargo run --bin clean-port -- window
 
+  window:gfx10:
+    desc: Compile raw GFX10 pixel shader bytes and render live in Vulkan window
+    cmds:
+      - cargo run --bin clean-port -- window-gfx10
+
   pe:
     desc: Inspect a PE64 executable (sections and HLE DLL import matches)
     cmds:

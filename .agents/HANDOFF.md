@@ -68,3 +68,9 @@ Read the ADRs below before proposing structural changes so settled decisions are
   - `8B`: GFX10 `EXP` (`POS0`/`MRT0`) lifter + `ShaderStage::{Vertex, Fragment}` SPIR-V 1.6 lowering (`cp_ir::lower_gfx`), validated via `spirv-val --target-env vulkan1.3`.
   - `8C`: RGB gradient triangle SPIR-V 1.6 (`cp_spirv::gradient`) + live FPS title-bar counter in `task window` (`cp_vk_sys::swapchain` + `window`).
 - **Gate:** `task verify` PASS (`56/56` tests, `0` clippy warnings, `91` files / `0` `garde-fou` violations, `0` `unsafe` blocks).
+
+### 2026-11-27 — Phase 9 (`inspect-pe` CLI & Live GFX10→SPIR-V→Vulkan Window)
+- **Completed:**
+  - `9A`: `HleLibrary::from_dll_name` + `clean-port inspect-pe` (`task pe`) showing PE64 sections and HLE DLL import matches.
+  - `9B`: End-to-end raw GFX10 `EXP` pixel shader compiled on the fly (`cp-gfx10 → cp-ir → SPIR-V 1.6 → spirv-val → Vulkan`), verified both in live RTX 4090M readback (`render_pass_spec`) and live window (`task window:gfx10`).
+- **Gate:** `task verify` PASS (`57/57` tests, `0` clippy warnings, `93` files / `0` `garde-fou` violations, `0` `unsafe` blocks).

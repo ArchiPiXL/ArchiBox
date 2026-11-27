@@ -386,6 +386,7 @@ version = "0.1.0"
 dependencies = [
  "cp-cache",
  "cp-config",
+ "cp-gfx10",
  "cp-hle",
  "cp-ir",
  "cp-spirv",
