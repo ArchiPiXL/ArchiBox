@@ -1,6 +1,7 @@
 //! Pure SSA intermediate representation, GFX10 lifter, and SPIR-V emitter.
 
 pub mod cfg;
+mod cfg_dom;
 mod lift;
 mod lift_cmp;
 mod lift_mem;
@@ -10,6 +11,7 @@ mod lower_io;
 mod lower_spirv;
 mod operand;
 pub mod structured;
+mod structured_dispatch;
 pub mod structurize;
 mod wave_pair;
 

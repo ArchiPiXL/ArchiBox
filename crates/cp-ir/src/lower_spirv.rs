@@ -11,7 +11,7 @@ pub(crate) struct LowerCtx {
     pub(crate) u32_ty: Id,
     pub(crate) const_u32_zero: Id,
     bindings: Option<BindingIds>,
-    ids: Vec<Id>,
+    pub(crate) ids: Vec<Id>,
 }
 
 impl LowerCtx {

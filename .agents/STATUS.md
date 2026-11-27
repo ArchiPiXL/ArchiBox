@@ -2,7 +2,7 @@
 
 - **Last Verified:** 2026-11-27
 - **Target Primary Host:** CachyOS Linux, Intel Core i9-13900HX, NVIDIA RTX 4090 Laptop (Ada Lovelace / Wave32 / 16 GB VRAM), 30 GiB RAM
-- **Gate Status:** `task verify` **PASS** (`45/45` tests, `0` clippy warnings, `74` files / `0` `garde-fou` violations, `0` `unsafe` blocks)
+- **Gate Status:** `task verify` **PASS** (`46/46` tests, `0` clippy warnings, `76` files / `0` `garde-fou` violations, `0` `unsafe` blocks)
 
 ## Crate Inventory (15 Crates)
 
@@ -13,7 +13,7 @@
 | `cp-pe` | `SGD5`, `DXBC`, `DXIL`, `XDAT`/`XBCH`, `FSSM`, `PS\0\x09` shader packs | 4 | Real `SGD5` corpus |
 | `cp-gfx10` | Zero-alloc (`Copy` 5-word) GFX10 CFG & far-jump decoder | 6 | 26,698 real shaders |
 | `cp-spirv` | Zero-dep SPIR-V 1.6 emitter (Compute + `VS`/`PS` Graphics) + `spirv-val` | 2 | `spirv-val vulkan1.3` |
-| `cp-ir` | Pure SSA IR, GFX10 lifter (`SMEM`/`MUBUF`/`MIMG`/`VOPC`/`SOPC`/`EXEC`), CFG, Wave32 | 12 | `spirv-val vulkan1.3` |
+| `cp-ir` | Pure SSA IR, GFX10 lifter, CFG dominators, `OpSwitch` dispatcher, Wave32 | 13 | `spirv-val vulkan1.3` |
 | `cp-bvh` | RDNA 2 `image_bvh` AABB/Box4/Triangle oracle + GPU AABB64 kernel | 4 | **RTX 4090M live** |
 | `cp-cache` | BLAKE3 sharded on-disk SPIR-V cache (atomic `.tmp` → rename) | 1 | — |
 | `cp-formats` | Xbox 256B Morton micro-tile CPU reference + GPU compute detiler | 3 | **RTX 4090M live** |

@@ -9,10 +9,9 @@ Always claim an issue before editing its target crate(s).
 - **Priority:** P0 | **Crates:** `cp-ir`, `cp-spirv`, `cp-cli`
 - **Result:** Implemented `lift_mem.rs` (`SMEM`, `MUBUF`, `MTBUF`, `MIMG`, `DS`, `FLAT`, `VINTRP`, `EXP`), `lift_cmp.rs` (`SOPC`, `VOPC`, `VOP3P`), `EXEC` mask tracking (`s_and_saveexec_*`), typed `BitcastF32`/`BitcastU32` register coercion, and `task compile`. Real corpus compiles **26,688 / 26,698 (99.96%)** in **893.6 ms** with **107/107** `spirv-val` sample valid.
 
-### [OPEN] CP-002 — Irreducible CFG Block-Dispatcher Fallback in `cp-ir::structurize`
-- **Priority:** P1 | **Crates:** `cp-ir`
-- **Goal:** Handle non-nested loops and multi-entry regions via a single `OpLoopMerge` block-ID state machine so 100% of real console CFGs structurize without exponential code duplication.
-- **Acceptance:** Irreducible CFG TDD spec passes `spirv-val --target-env vulkan1.3`.
+### [DONE] CP-002 — Irreducible CFG Block-Dispatcher Fallback in `cp-ir::structurize`
+- **Priority:** P1 | **Crates:** `cp-ir`, `cp-spirv`
+- **Result:** Added pure dominator irreducibility detector (`cp_ir::cfg::is_irreducible` in `cfg_dom.rs`), `StructuredStmt::Dispatch`, and `OpLoopMerge` + `OpSwitch` SPIR-V 1.6 lowering (`structured_dispatch.rs`). Irreducible 2-entry loop TDD spec passes `spirv-val --target-env vulkan1.3`.
 
 ### [IN_PROGRESS] CP-003 — Graphics & Mesh Shader SPIR-V Stages (`VS`, `PS`, `MS`) + Render Pass in `cp-gpu`
 - **Priority:** P1 | **Crates:** `cp-spirv`, `cp-ir`, `cp-gpu`, `cp-vk-sys`

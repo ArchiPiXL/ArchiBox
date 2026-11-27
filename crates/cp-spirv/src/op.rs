@@ -124,6 +124,8 @@ pub enum Op {
     Branch = 249,
     /// `OpBranchConditional`
     BranchConditional = 250,
+    /// `OpSwitch`
+    Switch = 251,
     /// `OpReturn`
     Return = 253,
 }

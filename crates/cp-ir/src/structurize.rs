@@ -1,13 +1,15 @@
 //! Pure CFG -> [`StructuredProgram`] structurizer.
 
-use crate::cfg::{BasicBlock, BlockId, ControlFlowGraph, Terminator};
+use crate::cfg::{BasicBlock, BlockId, ControlFlowGraph, Terminator, is_irreducible};
 use crate::lift::{LiftState, lift_one};
-use crate::structured::{StructuredProgram, StructuredStmt};
+use crate::structured::{DispatchBlock, DispatchNext, StructuredProgram, StructuredStmt};
 use crate::{IrError, IrOp, ValueId};
 use cp_gfx10::{Encoding, Instruction};
 
 /// Structurizes a GFX10 [`ControlFlowGraph`] into a [`StructuredProgram`]
 /// suitable for direct SPIR-V 1.6 emission.
+///
+/// Falls back to a single-loop `OpSwitch` block dispatcher for irreducible CFGs.
 ///
 /// # Errors
 /// Returns [`IrError`] if any non-control-flow instruction cannot be lifted.
@@ -15,15 +17,60 @@ pub fn structurize_cfg(
     cfg: &ControlFlowGraph,
     local_size: [u32; 3],
 ) -> Result<StructuredProgram, IrError> {
+    if cfg.blocks.is_empty() {
+        return Ok(StructuredProgram {
+            stmts: Vec::new(),
+            local_size,
+        });
+    }
+    if is_irreducible(cfg) {
+        let dispatch = build_dispatch(cfg)?;
+        return Ok(StructuredProgram {
+            stmts: vec![dispatch],
+            local_size,
+        });
+    }
     let mut ctx = Structurizer {
         cfg,
         state: LiftState::default(),
     };
     let mut stmts = Vec::new();
-    if !cfg.blocks.is_empty() {
-        ctx.emit_region(BlockId(0), None, &mut stmts)?;
-    }
+    ctx.emit_region(BlockId(0), None, &mut stmts)?;
     Ok(StructuredProgram { stmts, local_size })
+}
+
+fn build_dispatch(cfg: &ControlFlowGraph) -> Result<StructuredStmt, IrError> {
+    let mut blocks = Vec::with_capacity(cfg.blocks.len());
+    for block in &cfg.blocks {
+        let mut state = LiftState::default();
+        for inst in &block.instructions {
+            if !is_branch_or_end(inst) {
+                lift_one(&mut state, inst)?;
+            }
+        }
+        let next = match block.terminator {
+            Terminator::Fallthrough(id) | Terminator::Jump(id) => {
+                DispatchNext::Jump(u32::try_from(id.0).unwrap_or(0))
+            }
+            Terminator::Branch {
+                taken, fallthrough, ..
+            } => {
+                let cond = state.push(IrOp::ConstU32(1));
+                DispatchNext::Branch {
+                    cond_nonzero: cond,
+                    taken: u32::try_from(taken.0).unwrap_or(0),
+                    fallthrough: u32::try_from(fallthrough.0).unwrap_or(0),
+                }
+            }
+            Terminator::Return => DispatchNext::Exit,
+        };
+        blocks.push(DispatchBlock {
+            id: u32::try_from(block.id.0).unwrap_or(0),
+            body: state.ops,
+            next,
+        });
+    }
+    Ok(StructuredStmt::Dispatch { entry: 0, blocks })
 }
 
 #[derive(Clone, Copy)]

@@ -1,5 +1,7 @@
 //! Pure GFX10 control-flow graph (CFG) basic-block builder.
 
+pub use crate::cfg_dom::is_irreducible;
+
 use cp_gfx10::{Encoding, Instruction};
 use std::collections::{BTreeMap, BTreeSet};
 

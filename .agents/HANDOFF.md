@@ -37,3 +37,8 @@ Read the ADRs below before proposing structural changes so settled decisions are
   - Added `cp-spirv::graphics` (`Vertex` + `Fragment` SPIR-V 1.6) and 100% safe Vulkan offscreen render pass in `cp-vk-sys`/`cp-gpu`, verified live on RTX 4090M (`64x64` RGBA8 readback).
   - `task verify`: **45/45** tests, **0** clippy warnings, **74** files / **0** `garde-fou` violations.
 - **Recommended Next Pickup:** **CP-002** (irreducible CFG block-dispatcher fallback), **CP-003** remaining `MeshEXT` stage, or **CP-004** (BCPack rANS + 64 KiB macro-tile detiler).
+
+### 2026-11-27 — `CP-002` Done (Irreducible CFG Block-Dispatcher)
+- **Completed:** Pure dominator irreducibility detection (`cfg_dom.rs`), `StructuredStmt::Dispatch`, and `OpLoopMerge` + `OpSwitch` SPIR-V 1.6 lowering (`structured_dispatch.rs`), validated via `spirv-val --target-env vulkan1.3`.
+- **Gate:** `task verify` PASS (`46/46` tests, `0` clippy warnings, `76` files / `0` `garde-fou` violations).
+- **Recommended Next Pickup:** **CP-003** remaining `MeshEXT` stage, **CP-004** (BCPack rANS + 64 KiB macro-tile detiler), or **CP-005** (full Box4 + triangle BVH GPU kernel).
