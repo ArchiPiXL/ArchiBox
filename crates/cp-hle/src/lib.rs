@@ -3,6 +3,7 @@
 mod bridge;
 mod cmdlist;
 mod imports;
+mod input;
 mod resolver;
 mod thunks;
 mod vfs;
@@ -10,6 +11,10 @@ mod xmem;
 
 pub use bridge::{BootSummary, HleLibrary, HostBridge};
 pub use cmdlist::{GpuCmd, ThinCommandList};
+pub use input::{
+    BTN_A, BTN_B, BTN_LB, BTN_MENU, BTN_RB, BTN_X, BTN_Y, DualSenseReport, GamepadState, HostKey,
+    InputMapper,
+};
 pub use resolver::{ImportRoute, classify_dll_route};
 pub use thunks::{THUNK_BASE_VA, ThunkEntry, ThunkTable};
 pub use vfs::VirtualFs;
