@@ -154,13 +154,13 @@ pub fn emit_solid_color_ps(rgba: [f32; 4]) -> Vec<u32> {
     m.finish()
 }
 
-fn const_f32(m: &mut ModuleBuilder, f32_ty: Id, val: f32) -> Id {
+pub(crate) fn const_f32(m: &mut ModuleBuilder, f32_ty: Id, val: f32) -> Id {
     let id = m.fresh_id();
     m.emit_type(Op::Constant, &[f32_ty.0, id.0, val.to_bits()]);
     id
 }
 
-fn const_vec4(m: &mut ModuleBuilder, v4_ty: Id, comps: [Id; 4]) -> Id {
+pub(crate) fn const_vec4(m: &mut ModuleBuilder, v4_ty: Id, comps: [Id; 4]) -> Id {
     let id = m.fresh_id();
     m.emit_type(
         Op::ConstantComposite,

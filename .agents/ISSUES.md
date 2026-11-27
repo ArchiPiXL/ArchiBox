@@ -13,9 +13,9 @@ Always claim an issue before editing its target crate(s).
 - **Priority:** P1 | **Crates:** `cp-ir`, `cp-spirv`
 - **Result:** Added pure dominator irreducibility detector (`cp_ir::cfg::is_irreducible` in `cfg_dom.rs`), `StructuredStmt::Dispatch`, and `OpLoopMerge` + `OpSwitch` SPIR-V 1.6 lowering (`structured_dispatch.rs`). Irreducible 2-entry loop TDD spec passes `spirv-val --target-env vulkan1.3`.
 
-### [IN_PROGRESS] CP-003 — Graphics & Mesh Shader SPIR-V Stages (`VS`, `PS`, `MS`) + Render Pass in `cp-gpu`
+### [DONE] CP-003 — Graphics & Mesh Shader SPIR-V Stages (`VS`, `PS`, `MS`) + Render Pass in `cp-gpu`
 - **Priority:** P1 | **Crates:** `cp-spirv`, `cp-ir`, `cp-gpu`, `cp-vk-sys`
-- **Progress:** `Vertex` + `Fragment` SPIR-V 1.6 emission (`cp_spirv::graphics`), offscreen Vulkan `Rgba8Unorm` render pass (`cp_vk_sys::render`, `GpuEngine::render_triangle`), and live RTX 4090M 64×64 triangle readback TDD spec (`render_pass_spec`) **PASSING**. Remaining: `MeshEXT` (`MS`) shader stage lowering.
+- **Result:** `Vertex` + `Fragment` SPIR-V 1.6 (`cp_spirv::graphics`), `SPV_EXT_mesh_shader` `MeshEXT` (`cp_spirv::mesh`), and 100% safe Vulkan `Rgba8Unorm` render pass (`cp_vk_sys::render`, `GpuEngine::render_triangle`) all validated by `spirv-val` and verified live on RTX 4090M.
 
 ### [OPEN] CP-004 — BCPack (rANS BC1–BC7) Decoder & 64 KiB Macro-Tile Detiler
 - **Priority:** P2 | **Crates:** `cp-formats`

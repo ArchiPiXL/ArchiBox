@@ -3,6 +3,7 @@
 //! Assembles spec-ordered SPIR-V word streams directly in memory for Vulkan 1.3+.
 
 pub mod graphics;
+pub mod mesh;
 mod op;
 mod validate;
 mod word;
@@ -24,6 +25,7 @@ pub struct Id(pub u32);
 pub struct ModuleBuilder {
     next_id: u32,
     capabilities: Vec<u32>,
+    extensions: Vec<u32>,
     memory_model: Vec<u32>,
     entry_points: Vec<u32>,
     exec_modes: Vec<u32>,
@@ -39,6 +41,7 @@ impl ModuleBuilder {
         Self {
             next_id: 1,
             capabilities: Vec::new(),
+            extensions: Vec::new(),
             memory_model: Vec::new(),
             entry_points: Vec::new(),
             exec_modes: Vec::new(),
@@ -112,6 +115,7 @@ impl ModuleBuilder {
     pub fn finish(&self) -> Vec<u32> {
         let total = 5
             + self.capabilities.len()
+            + self.extensions.len()
             + self.memory_model.len()
             + self.entry_points.len()
             + self.exec_modes.len()
@@ -121,6 +125,7 @@ impl ModuleBuilder {
         let mut out = Vec::with_capacity(total);
         out.extend_from_slice(&[SPIRV_MAGIC, SPIRV_VERSION_1_6, 0, self.next_id, 0]);
         out.extend_from_slice(&self.capabilities);
+        out.extend_from_slice(&self.extensions);
         out.extend_from_slice(&self.memory_model);
         out.extend_from_slice(&self.entry_points);
         out.extend_from_slice(&self.exec_modes);
@@ -132,9 +137,17 @@ impl ModuleBuilder {
 }
 
 pub(crate) fn emit_origin_upper_left(m: &mut ModuleBuilder, func: Id) {
-    push_inst(
-        &mut m.exec_modes,
-        Op::ExecutionMode,
-        &[func.0, EXEC_MODE_ORIGIN_UPPER_LEFT],
-    );
+    emit_exec_mode(m, func, &[EXEC_MODE_ORIGIN_UPPER_LEFT]);
+}
+
+pub(crate) fn emit_extension(m: &mut ModuleBuilder, name: &str) {
+    let words = encode_string(name);
+    push_inst(&mut m.extensions, Op::Extension, &words);
+}
+
+pub(crate) fn emit_exec_mode(m: &mut ModuleBuilder, func: Id, mode_and_args: &[u32]) {
+    let mut ops = Vec::with_capacity(1 + mode_and_args.len());
+    ops.push(func.0);
+    ops.extend_from_slice(mode_and_args);
+    push_inst(&mut m.exec_modes, Op::ExecutionMode, &ops);
 }

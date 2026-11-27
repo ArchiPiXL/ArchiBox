@@ -62,3 +62,10 @@ fn emits_valid_f32_arithmetic_compute_shader() -> Result<(), String> {
 
     validate_vulkan13(&m.finish())
 }
+
+#[test]
+fn emits_valid_mesh_ext_triangle_shader() -> Result<(), String> {
+    let words = cp_spirv::mesh::emit_triangle_mesh_shader();
+    assert_eq!(words.first().copied(), Some(0x0723_0203));
+    validate_vulkan13(&words)
+}

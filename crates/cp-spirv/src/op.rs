@@ -10,6 +10,8 @@ pub enum Capability {
     GroupNonUniform = 61,
     /// Subgroup ballot operations.
     GroupNonUniformBallot = 64,
+    /// `SPV_EXT_mesh_shader` capability (`MeshShadingEXT`).
+    MeshShadingExt = 5283,
 }
 
 /// SPIR-V execution model for `OpEntryPoint`.
@@ -30,6 +32,8 @@ pub enum ExecutionModel {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u16)]
 pub enum Op {
+    /// `OpExtension`
+    Extension = 10,
     /// `OpMemoryModel`
     MemoryModel = 14,
     /// `OpEntryPoint`
@@ -128,4 +132,6 @@ pub enum Op {
     Switch = 251,
     /// `OpReturn`
     Return = 253,
+    /// `OpSetMeshOutputsEXT` (`SPV_EXT_mesh_shader`)
+    SetMeshOutputsExt = 5295,
 }
