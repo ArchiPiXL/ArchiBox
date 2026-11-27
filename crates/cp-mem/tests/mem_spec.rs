@@ -1,6 +1,9 @@
 //! TDD specs for `cp-mem` (64 KiB dirty-page coalescing + LRU budget eviction).
 
-use cp_mem::{BudgetPool, FrameTimeStats, PAGE_SIZE, PageTracker, VramSnapshot};
+use cp_mem::{
+    BudgetPool, FrameTimeStats, JOURNAL_SHARDS, PAGE_SIZE, PageTracker, ShardedJournal,
+    VramSnapshot,
+};
 
 #[test]
 fn coalesces_adjacent_dirty_pages_and_clears_on_drain() {
@@ -67,4 +70,29 @@ fn frame_time_stats_computes_p50_p95_p99_with_ring_eviction() {
     assert!((p95 - 95.0).abs() < 1.5);
     assert!((p99 - 99.0).abs() < 1.5);
     assert!(p50 <= p95 && p95 <= p99);
+}
+
+#[test]
+fn sharded_journal_routes_pages_and_enforces_bounded_drain() {
+    assert_eq!(JOURNAL_SHARDS, 64);
+    let mut journal = ShardedJournal::new();
+    // Pages 0, 64, 128 all hash to shard 0; pages 1..=20 span shards 1..=20.
+    journal.record_page(0);
+    journal.record_page(64);
+    journal.record_page(128);
+    journal.record_range(PAGE_SIZE..PAGE_SIZE * 21);
+    assert_eq!(journal.pending_count(), 23);
+
+    // Bounded single-shard drain leaves remaining pages intact.
+    assert_eq!(journal.drain_shard(0, 2), vec![0, 64]);
+    assert_eq!(journal.pending_count(), 21);
+
+    // Bounded global drain respects the 16-page cap.
+    let batch = journal.drain_all_bounded(16);
+    assert_eq!(batch.len(), 16);
+    assert_eq!(journal.pending_count(), 5);
+
+    let rest = journal.drain_all_bounded(16);
+    assert_eq!(rest.len(), 5);
+    assert_eq!(journal.pending_count(), 0);
 }

@@ -1,10 +1,12 @@
 //! Pure 64 KiB page-granular dirty tracking and LRU RAM/VRAM budget enforcer.
 
 mod budget;
+mod journal;
 mod telemetry;
 mod tracker;
 
 pub use budget::BudgetPool;
+pub use journal::{JOURNAL_SHARDS, ShardedJournal};
 pub use telemetry::{FrameTimeStats, VramSnapshot};
 pub use tracker::PageTracker;
 
