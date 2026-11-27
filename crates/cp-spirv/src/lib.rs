@@ -2,6 +2,7 @@
 //!
 //! Assembles spec-ordered SPIR-V word streams directly in memory for Vulkan 1.3+.
 
+pub mod gradient;
 pub mod graphics;
 pub mod mesh;
 mod op;

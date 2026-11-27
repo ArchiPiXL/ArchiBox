@@ -61,3 +61,10 @@ Read the ADRs below before proposing structural changes so settled decisions are
   - `2385a94`: Decoded GFX10 `0xEB..=0xEF` scalar regs — **26,698 / 26,698 (100.00%)** corpus shaders compile to SPIR-V 1.6 in `963.9 ms` (`0` failures, `107/107` `spirv-val` valid).
   - Phase 7: Added 100% safe `winit 0.30` + `wgpu` Vulkan Wayland/X11 swapchain window (`cp_vk_sys::window`) + `task window` CLI command.
 - **Gate:** `task verify` PASS (`53/53` tests, `0` clippy warnings, `85` files / `0` `garde-fou` violations, `0` `unsafe` blocks).
+
+### 2026-11-27 — Phase 8 (PE64 Parser, GFX10 `EXP`→`VS`/`PS`, RGB Gradient + FPS Window)
+- **Completed:**
+  - `8A`: Zero-panic PE64 (`PE32+` AMD64) header, section, RVA, and DLL import-table parser (`cp_pe::pe64`).
+  - `8B`: GFX10 `EXP` (`POS0`/`MRT0`) lifter + `ShaderStage::{Vertex, Fragment}` SPIR-V 1.6 lowering (`cp_ir::lower_gfx`), validated via `spirv-val --target-env vulkan1.3`.
+  - `8C`: RGB gradient triangle SPIR-V 1.6 (`cp_spirv::gradient`) + live FPS title-bar counter in `task window` (`cp_vk_sys::swapchain` + `window`).
+- **Gate:** `task verify` PASS (`56/56` tests, `0` clippy warnings, `91` files / `0` `garde-fou` violations, `0` `unsafe` blocks).

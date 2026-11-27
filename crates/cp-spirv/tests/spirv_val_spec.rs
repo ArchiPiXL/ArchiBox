@@ -69,3 +69,9 @@ fn emits_valid_mesh_ext_triangle_shader() -> Result<(), String> {
     assert_eq!(words.first().copied(), Some(0x0723_0203));
     validate_vulkan13(&words)
 }
+
+#[test]
+fn emits_valid_rgb_gradient_vs_and_ps_shaders() -> Result<(), String> {
+    validate_vulkan13(&cp_spirv::gradient::emit_gradient_triangle_vs())?;
+    validate_vulkan13(&cp_spirv::gradient::emit_passthrough_color_ps())
+}

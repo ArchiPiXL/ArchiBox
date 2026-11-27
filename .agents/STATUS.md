@@ -2,7 +2,7 @@
 
 - **Last Verified:** 2026-11-27
 - **Target Primary Host:** CachyOS Linux, Intel Core i9-13900HX, NVIDIA RTX 4090 Laptop (Ada Lovelace / Wave32 / 16 GB VRAM), 30 GiB RAM
-- **Gate Status:** `task verify` **PASS** (`53/53` tests, `0` clippy warnings, `85` files / `0` `garde-fou` violations, `0` `unsafe` blocks)
+- **Gate Status:** `task verify` **PASS** (`56/56` tests, `0` clippy warnings, `91` files / `0` `garde-fou` violations, `0` `unsafe` blocks)
 
 ## Crate Inventory (15 Crates)
 
@@ -10,10 +10,10 @@
 | :--- | :--- | :---: | :--- |
 | `cp-core` | Zero-panic LE binary readers, `ParseError`, BLAKE3 hashing | 3 | — |
 | `cp-config` | Typed hardware profiles (`linux_nvidia_ada_30g`, `amd_rdna_native`) | 1 | — |
-| `cp-pe` | `SGD5`, `DXBC`, `DXIL`, `XDAT`/`XBCH`, `FSSM`, `PS\0\x09` shader packs | 4 | Real `SGD5` corpus |
+| `cp-pe` | `PE64` (`PE32+` sections/imports), `SGD5`, `DXBC`, `DXIL`, `XDAT`/`XBCH`, `FSSM`, `PS\0\x09` | 5 | Real `SGD5` corpus |
 | `cp-gfx10` | Zero-alloc (`Copy` 5-word) GFX10 CFG & far-jump decoder | 6 | 26,698 real shaders |
-| `cp-spirv` | Zero-dep SPIR-V 1.6 emitter (Compute + `VS`/`PS`/`MeshEXT`) + `spirv-val` | 3 | `spirv-val vulkan1.3` |
-| `cp-ir` | Pure SSA IR, GFX10 lifter, CFG dominators, `OpSwitch` dispatcher, Wave32 | 14 | `spirv-val vulkan1.3` |
+| `cp-spirv` | Zero-dep SPIR-V 1.6 emitter (Compute + `VS`/`PS`/`Gradient`/`MeshEXT`) | 4 | `spirv-val vulkan1.3` |
+| `cp-ir` | Pure SSA IR, GFX10 lifter (`EXP`→`VS`/`PS`), CFG dominators, `OpSwitch`, Wave32 | 15 | `spirv-val vulkan1.3` |
 | `cp-bvh` | RDNA 2 `image_bvh` AABB/Box4/Triangle oracle + GPU AABB64 & Tri64 kernels | 5 | **RTX 4090M live** |
 | `cp-cache` | BLAKE3 sharded on-disk SPIR-V cache (atomic `.tmp` → rename) | 1 | — |
 | `cp-formats` | `BCPack` rANS codec, 256B micro-tile & 64 KiB `64KB_S`/`64KB_D` GPU detilers | 5 | **RTX 4090M live** |

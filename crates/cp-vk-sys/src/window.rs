@@ -1,14 +1,9 @@
-//! 100% safe Linux Vulkan window swapchain (`winit` + `wgpu` surface).
+//! 100% safe Linux Vulkan window event loop (`winit` + `wgpu` surface).
 
 use crate::VkError;
-use crate::render::create_triangle_pipeline;
+use crate::swapchain::SwapchainState;
 use std::sync::Arc;
-use wgpu::{
-    Backends, Color, CommandEncoderDescriptor, Device, DeviceDescriptor, Instance,
-    InstanceDescriptor, LoadOp, Operations, PowerPreference, Queue, RenderPassColorAttachment,
-    RenderPassDescriptor, RenderPipeline, RequestAdapterOptions, StoreOp, Surface,
-    SurfaceConfiguration, TextureViewDescriptor,
-};
+use std::time::Instant;
 use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
 use winit::event::WindowEvent;
@@ -39,111 +34,13 @@ impl Default for WindowConfig {
     }
 }
 
-struct SwapchainState {
-    window: Arc<Window>,
-    surface: Surface<'static>,
-    config: SurfaceConfiguration,
-    device: Device,
-    queue: Queue,
-    pipeline: RenderPipeline,
-}
-
-impl SwapchainState {
-    fn init(
-        window: Arc<Window>,
-        shaders: (&[u32], &[u32]),
-    ) -> Result<Self, VkError> {
-        let size = window.inner_size();
-        let instance = Instance::new(&InstanceDescriptor {
-            backends: Backends::VULKAN,
-            ..Default::default()
-        });
-        let surface = instance
-            .create_surface(Arc::clone(&window))
-            .map_err(|e| VkError::new(format!("create_surface failed: {e}")))?;
-        let adapter = pollster::block_on(instance.request_adapter(&RequestAdapterOptions {
-            power_preference: PowerPreference::HighPerformance,
-            compatible_surface: Some(&surface),
-            force_fallback_adapter: false,
-        }))
-        .ok_or_else(|| VkError::new("no Vulkan adapter supports this window surface"))?;
-        let (device, queue) =
-            pollster::block_on(adapter.request_device(&DeviceDescriptor::default(), None))
-                .map_err(|e| VkError::new(format!("request_device failed: {e}")))?;
-        let caps = surface.get_capabilities(&adapter);
-        let format = caps
-            .formats
-            .first()
-            .copied()
-            .ok_or_else(|| VkError::new("surface reports no supported formats"))?;
-        let config = SurfaceConfiguration {
-            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
-            format,
-            width: size.width.max(1),
-            height: size.height.max(1),
-            present_mode: wgpu::PresentMode::Fifo,
-            alpha_mode: caps.alpha_modes[0],
-            view_formats: Vec::new(),
-            desired_maximum_frame_latency: 2,
-        };
-        surface.configure(&device, &config);
-        let pipeline = create_triangle_pipeline(&device, shaders, format);
-        Ok(Self {
-            window,
-            surface,
-            config,
-            device,
-            queue,
-            pipeline,
-        })
-    }
-
-    fn resize(&mut self, width: u32, height: u32) {
-        if width > 0 && height > 0 {
-            self.config.width = width;
-            self.config.height = height;
-            self.surface.configure(&self.device, &self.config);
-        }
-    }
-
-    fn draw_frame(&self) -> Result<(), VkError> {
-        let frame = self
-            .surface
-            .get_current_texture()
-            .map_err(|e| VkError::new(format!("swapchain acquire failed: {e}")))?;
-        let view = frame.texture.create_view(&TextureViewDescriptor::default());
-        let mut encoder = self
-            .device
-            .create_command_encoder(&CommandEncoderDescriptor::default());
-        {
-            let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
-                label: Some("cp-swapchain-pass"),
-                color_attachments: &[Some(RenderPassColorAttachment {
-                    view: &view,
-                    resolve_target: None,
-                    ops: Operations {
-                        load: LoadOp::Clear(Color::BLACK),
-                        store: StoreOp::Store,
-                    },
-                })],
-                depth_stencil_attachment: None,
-                timestamp_writes: None,
-                occlusion_query_set: None,
-            });
-            pass.set_pipeline(&self.pipeline);
-            pass.draw(0..3, 0..1);
-        }
-        self.queue.submit(Some(encoder.finish()));
-        frame.present();
-        Ok(())
-    }
-}
-
 struct App<'a> {
     cfg: WindowConfig,
     shaders: (&'a [u32], &'a [u32]),
     state: Option<SwapchainState>,
     frames: u32,
+    fps_frames: u32,
+    fps_start: Instant,
     error: Option<VkError>,
 }
 
@@ -198,6 +95,15 @@ impl App<'_> {
             return;
         }
         self.frames += 1;
+        self.fps_frames += 1;
+        let elapsed = self.fps_start.elapsed().as_secs_f64();
+        if elapsed >= 0.5 {
+            let fps = f64::from(self.fps_frames) / elapsed;
+            st.window
+                .set_title(&format!("{} | {fps:.0} FPS", self.cfg.title));
+            self.fps_frames = 0;
+            self.fps_start = Instant::now();
+        }
         if self.cfg.max_frames.is_some_and(|max| self.frames >= max) {
             event_loop.exit();
         } else {
@@ -222,6 +128,8 @@ pub fn run_triangle_window(
         shaders: (vs_spirv, ps_spirv),
         state: None,
         frames: 0,
+        fps_frames: 0,
+        fps_start: Instant::now(),
         error: None,
     };
     event_loop
