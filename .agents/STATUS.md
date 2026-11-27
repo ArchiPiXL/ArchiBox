@@ -2,7 +2,7 @@
 
 - **Last Verified:** 2026-11-27
 - **Target Primary Host:** CachyOS Linux, Intel Core i9-13900HX, NVIDIA RTX 4090 Laptop (Ada Lovelace / Wave32 / 16 GB VRAM), 30 GiB RAM
-- **Gate Status:** `task verify` **PASS** (`63/63` tests, `0` clippy warnings, `99` files / `0` `garde-fou` violations, `0` `unsafe` blocks)
+- **Gate Status:** `task verify` **PASS** (`72/72` tests, `0` clippy warnings, `107` files / `0` `garde-fou` violations, `0` `unsafe` blocks)
 
 ## Crate Inventory (15 Crates)
 
@@ -12,17 +12,17 @@
 | `cp-config` | Typed hardware profiles (`linux_nvidia_ada_30g`, `amd_rdna_native`) | 1 | — |
 | `cp-pe` | `PE64` parser, `.reloc` mapper & `IAT` patcher, `SGD5`, `DXBC`, `DXIL`, `FSSM`, `PS\0\x09` | 7 | Real `SGD5` + PE64 |
 | `cp-gfx10` | Zero-alloc (`Copy` 5-word) GFX10 CFG & far-jump decoder | 6 | 26,698 real shaders |
-| `cp-spirv` | Zero-dep SPIR-V 1.6 emitter (Compute + `VS`/`PS`/`Gradient`/`MeshEXT`) | 4 | `spirv-val vulkan1.3` |
-| `cp-ir` | Pure SSA IR, GFX10 lifter (`EXP`→`VS`/`PS`), CFG dominators, `OpSwitch`, Wave32 | 15 | `spirv-val vulkan1.3` |
-| `cp-bvh` | RDNA 2 `image_bvh` AABB/Box4/Triangle oracle + GPU AABB64 & Tri64 kernels | 5 | **RTX 4090M live** |
-| `cp-cache` | BLAKE3 sharded on-disk SPIR-V cache (atomic `.tmp` → rename) | 1 | — |
+| `cp-spirv` | Zero-dep SPIR-V 1.6 emitter (Compute + `VS`/`PS`/`Gradient`/`MeshEXT` + `OpAtomicCompareExchange`) | 5 | `spirv-val vulkan1.3` |
+| `cp-ir` | Pure SSA IR, GFX10 lifter (`EXP`→`VS`/`PS`, RDNA2 ext ops, `v255` guard), CFG, `OpSwitch`, Wave32 | 16 | `spirv-val vulkan1.3` |
+| `cp-bvh` | RDNA 2 `image_bvh` AABB/Box4/Triangle/Shadow-AnyHit oracle + GPU AABB64 & Tri64 kernels | 6 | **RTX 4090M live** |
+| `cp-cache` | BLAKE3 sharded SPIR-V cache + fingerprinted `BadCache` (atomic `.tmp` → rename) | 2 | — |
 | `cp-formats` | `BCPack` rANS codec, 256B micro-tile & 64 KiB `64KB_S`/`64KB_D` GPU detilers | 5 | **RTX 4090M live** |
-| `cp-mem` | 64 KiB dirty-page bitset coalescer + LRU `BudgetPool` | 2 | — |
+| `cp-mem` | 64 KiB dirty-page bitset coalescer, LRU `BudgetPool`, `VramSnapshot`, `FrameTimeStats` | 4 | — |
 | `cp-patches` | Atomic, byte-verified `"porting, not emulating"` patch registry | 1 | — |
-| `cp-hle` | Pure `VirtualFs`, `XMemArena`, `ThinCommandList`, `ThunkTable`, `HostBridge` (10 modules) | 7 | — |
-| `cp-gpu` | End-to-end `GpuEngine` + `PE64→HostBridge→Vulkan` `BootSession` | 4 | **RTX 4090M live** |
+| `cp-hle` | Pure `VirtualFs`, `XMemArena`, `ThinCommandList`, `ThunkTable`, `InputMapper`, `HostBridge` | 9 | — |
+| `cp-gpu` | End-to-end `GpuEngine`, `PE64→HostBridge→Vulkan` `BootSession`, offline `FrameCapture` replay | 5 | **RTX 4090M live** |
 | `cp-vk-sys` | 100% safe Vulkan compute, offscreen render pass & `winit` swapchain window | 2 | **RTX 4090M live** |
-| `cp-cli` | Native Linux CLI (`profile`, `bridge`, `pe`, `window`, `window:gfx10`, `*-corpus`) | 0 | Real `SGD5` corpus |
+| `cp-cli` | Native Linux CLI (`profile`, `bridge`, `pe`, `map`, `window`, `window:gfx10`, `*-corpus`) | 0 | Real `SGD5` corpus |
 
 ## Reference Console Title Corpus Benchmarks (Popular Title `SGD5` Archive)
 
