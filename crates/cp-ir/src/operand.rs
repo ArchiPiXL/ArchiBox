@@ -34,7 +34,10 @@ pub(crate) fn decode_src(code: u32, literal: Option<u32>) -> Option<SrcOperand> 
     if code == 0xFF {
         return literal.map(SrcOperand::Imm32);
     }
-    if matches!(code, 0x6A..=0x7F | 0xE9 | 0xEA | 0xF9 | 0xFA | 0xFB..=0xFE) {
+    if matches!(
+        code,
+        0x6A..=0x7F | 0xE9..=0xEF | 0xF9..=0xFE
+    ) {
         return Some(SrcOperand::Imm32(0));
     }
     decode_inline_const(code).map(SrcOperand::Imm32)

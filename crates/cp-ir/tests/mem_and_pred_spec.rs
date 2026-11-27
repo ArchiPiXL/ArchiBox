@@ -48,3 +48,13 @@ fn lifts_smem_mubuf_mimg_cmp_and_exec_mask_to_valid_spirv() -> Result<(), String
     let ir = lift_gfx10(&decoded, [32, 1, 1]).map_err(|e| e.to_string())?;
     validate_vulkan13(&emit_spirv(&ir))
 }
+
+#[test]
+fn lifts_gfx10_shared_and_private_base_special_operands() -> Result<(), String> {
+    // s_add_u32 s2, SRC_SHARED_BASE (0xEB), SRC_PRIVATE_BASE (0xED)
+    let sop2 = (0x02_u32 << 30) | (2 << 16) | (0xED << 8) | 0xEB;
+    let code = to_bytes(&[sop2, sopp(0x01)]);
+    let decoded = decode_program(&code).map_err(|e| e.to_string())?;
+    let ir = lift_gfx10(&decoded, [32, 1, 1]).map_err(|e| e.to_string())?;
+    validate_vulkan13(&emit_spirv(&ir))
+}
