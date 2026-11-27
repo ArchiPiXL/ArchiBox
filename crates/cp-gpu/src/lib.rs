@@ -1,6 +1,7 @@
 //! Pure-Rust Vulkan compute & graphics orchestrator bridging `cp-pe`, `cp-hle`, `cp-ir`, `cp-cache`, and `cp-vk-sys`.
 
 pub mod boot;
+pub mod prelude;
 pub mod replay;
 
 use cp_cache::{CacheKey, SpirvCache};
