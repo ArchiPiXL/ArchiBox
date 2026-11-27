@@ -1,13 +1,18 @@
-//! 100% safe Linux Vulkan window event loop (`winit` + `wgpu` surface).
+//! 100% safe Linux Vulkan window event loop (`winit` + `wgpu` surface)
+//! with live `GameInput` (`InputMapper`) and `FrameTimeStats` (`p99`) telemetry.
 
 use crate::VkError;
+use crate::input_bridge::{format_hud_title, map_mouse_button, map_winit_key};
 use crate::swapchain::SwapchainState;
+use cp_hle::{GamepadState, HostKey, InputMapper};
+use cp_mem::FrameTimeStats;
 use std::sync::Arc;
 use std::time::Instant;
 use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
-use winit::event::WindowEvent;
+use winit::event::{ElementState, KeyEvent, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, EventLoop};
+use winit::keyboard::PhysicalKey;
 use winit::window::{Window, WindowId};
 
 /// Configuration for the native Vulkan swapchain window.
@@ -41,6 +46,10 @@ struct App<'a> {
     frames: u32,
     fps_frames: u32,
     fps_start: Instant,
+    last_frame: Instant,
+    frame_times: FrameTimeStats,
+    input: InputMapper,
+    last_pad: GamepadState,
     error: Option<VkError>,
 }
 
@@ -78,6 +87,14 @@ impl ApplicationHandler for App<'_> {
                     st.resize(sz.width, sz.height);
                 }
             }
+            WindowEvent::KeyboardInput { event: key_ev, .. } => {
+                self.handle_key(event_loop, &key_ev);
+            }
+            WindowEvent::MouseInput { state, button, .. } => {
+                if let Some(key) = map_mouse_button(button) {
+                    self.input.set_key(key, state == ElementState::Pressed);
+                }
+            }
             WindowEvent::RedrawRequested => self.handle_redraw(event_loop),
             _ => {}
         }
@@ -85,30 +102,60 @@ impl ApplicationHandler for App<'_> {
 }
 
 impl App<'_> {
-    fn handle_redraw(&mut self, event_loop: &ActiveEventLoop) {
-        let Some(st) = &self.state else {
+    fn handle_key(&mut self, event_loop: &ActiveEventLoop, key_ev: &KeyEvent) {
+        let PhysicalKey::Code(code) = key_ev.physical_key else {
             return;
         };
-        if let Err(err) = st.draw_frame() {
+        let Some(host_key) = map_winit_key(code) else {
+            return;
+        };
+        let pressed = key_ev.state == ElementState::Pressed;
+        self.input.set_key(host_key, pressed);
+        if pressed && host_key == HostKey::Escape {
+            event_loop.exit();
+        }
+    }
+
+    fn handle_redraw(&mut self, event_loop: &ActiveEventLoop) {
+        let draw_res = self.state.as_ref().map(SwapchainState::draw_frame);
+        let Some(res) = draw_res else {
+            return;
+        };
+        if let Err(err) = res {
             self.error = Some(err);
             event_loop.exit();
             return;
         }
+        let next_title = self.record_frame_telemetry();
+        if let Some(st) = &self.state {
+            if let Some(title) = next_title {
+                st.window.set_title(&title);
+            }
+            if self.cfg.max_frames.is_some_and(|max| self.frames >= max) {
+                event_loop.exit();
+            } else {
+                st.window.request_redraw();
+            }
+        }
+    }
+
+    fn record_frame_telemetry(&mut self) -> Option<String> {
+        let dt_ms = self.last_frame.elapsed().as_secs_f32() * 1000.0;
+        self.last_frame = Instant::now();
+        self.frame_times.record(dt_ms);
+        self.last_pad = self.input.poll_gamepad();
         self.frames += 1;
         self.fps_frames += 1;
+
         let elapsed = self.fps_start.elapsed().as_secs_f64();
-        if elapsed >= 0.5 {
-            let fps = f64::from(self.fps_frames) / elapsed;
-            st.window
-                .set_title(&format!("{} | {fps:.0} FPS", self.cfg.title));
-            self.fps_frames = 0;
-            self.fps_start = Instant::now();
+        if elapsed < 0.25 {
+            return None;
         }
-        if self.cfg.max_frames.is_some_and(|max| self.frames >= max) {
-            event_loop.exit();
-        } else {
-            st.window.request_redraw();
-        }
+        let fps = f64::from(self.fps_frames) / elapsed;
+        let p99 = self.frame_times.percentiles().map_or(0.0, |(_, _, p)| p);
+        self.fps_frames = 0;
+        self.fps_start = Instant::now();
+        Some(format_hud_title(&self.cfg.title, fps, p99, self.last_pad))
     }
 }
 
@@ -123,13 +170,18 @@ pub fn run_triangle_window(
 ) -> Result<u32, VkError> {
     let event_loop = EventLoop::new()
         .map_err(|e| VkError::new(format!("event_loop creation failed: {e}")))?;
+    let now = Instant::now();
     let mut app = App {
         cfg,
         shaders: (vs_spirv, ps_spirv),
         state: None,
         frames: 0,
         fps_frames: 0,
-        fps_start: Instant::now(),
+        fps_start: now,
+        last_frame: now,
+        frame_times: FrameTimeStats::new(240),
+        input: InputMapper::new(),
+        last_pad: GamepadState::default(),
         error: None,
     };
     event_loop

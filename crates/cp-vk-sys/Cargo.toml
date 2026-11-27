@@ -5,6 +5,8 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+cp-hle = { path = "../cp-hle" }
+cp-mem = { path = "../cp-mem" }
 pollster.workspace = true
 wgpu.workspace = true
 winit.workspace = true

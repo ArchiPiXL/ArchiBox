@@ -2,7 +2,7 @@
 
 - **Last Verified:** 2026-11-27
 - **Target Primary Host:** CachyOS Linux, Intel Core i9-13900HX, NVIDIA RTX 4090 Laptop (Ada Lovelace / Wave32 / 16 GB VRAM), 30 GiB RAM
-- **Gate Status:** `task verify` **PASS** (`72/72` tests, `0` clippy warnings, `107` files / `0` `garde-fou` violations, `0` `unsafe` blocks)
+- **Gate Status:** `task verify` **PASS** (`73/73` tests, `0` clippy warnings, `108` files / `0` `garde-fou` violations, `0` `unsafe` blocks)
 
 ## Crate Inventory (15 Crates)
 
@@ -21,7 +21,7 @@
 | `cp-patches` | Atomic, byte-verified `"porting, not emulating"` patch registry | 1 | — |
 | `cp-hle` | Pure `VirtualFs`, `XMemArena`, `ThinCommandList`, `ThunkTable`, `InputMapper`, `HostBridge` | 9 | — |
 | `cp-gpu` | End-to-end `GpuEngine`, `PE64→HostBridge→Vulkan` `BootSession`, offline `FrameCapture` replay | 5 | **RTX 4090M live** |
-| `cp-vk-sys` | 100% safe Vulkan compute, offscreen render pass & `winit` swapchain window | 2 | **RTX 4090M live** |
+| `cp-vk-sys` | 100% safe Vulkan compute, offscreen render pass, `winit` swapchain + live `GameInput`/`p99` HUD | 3 | **RTX 4090M live** |
 | `cp-cli` | Native Linux CLI (`profile`, `bridge`, `pe`, `map`, `window`, `window:gfx10`, `*-corpus`) | 0 | Real `SGD5` corpus |
 
 ## Reference Console Title Corpus Benchmarks (Popular Title `SGD5` Archive)

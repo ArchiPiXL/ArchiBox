@@ -118,3 +118,7 @@ Read the ADRs below before proposing structural changes so settled decisions are
   - `17D`: Fast shadow-ray occlusion (`trace_shadow_any_hit` in `cp-bvh`) + `OpAtomicCompareExchange` in `cp-spirv` (`spirv-val` verified).
   - `17E`: Deterministic offline GPU command-list replay harness (`cp_gpu::replay`) verified live on RTX 4090M.
 - **Gate:** `task verify` PASS (`72/72` tests, `0` clippy warnings, `107` files / `0` `garde-fou` violations, `0` `unsafe` blocks).
+
+### 2026-11-27 — Phase 18 (Live `GameInput` + `FrameTimeStats` `p99` HUD in Vulkan Window)
+- **Completed:** Wired `cp-hle::InputMapper` (`WASD`/Space/Shift/Escape/Mouse) and `cp-mem::FrameTimeStats` (`p99` ms) into the 100% safe `winit` + `wgpu` Wayland/Vulkan swapchain window (`cp_vk_sys::input_bridge` + `window`).
+- **Gate:** `task verify` PASS (`73/73` tests, `0` clippy warnings, `108` files / `0` `garde-fou` violations, `0` `unsafe` blocks).

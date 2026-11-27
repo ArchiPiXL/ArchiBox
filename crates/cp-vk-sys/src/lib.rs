@@ -3,6 +3,7 @@
 //! Uses `wgpu`'s Vulkan backend with native SPIR-V ingestion so the entire
 //! workspace maintains `unsafe_code = "forbid"` with zero `unsafe` blocks.
 
+pub mod input_bridge;
 mod render;
 mod swapchain;
 pub mod window;
