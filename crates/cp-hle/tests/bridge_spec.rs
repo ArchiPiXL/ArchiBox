@@ -1,6 +1,9 @@
 //! TDD spec for the zero-`unsafe` HLE host execution bridge (`cp-hle` + `cp-patches`).
 
-use cp_hle::{GpuCmd, HleLibrary, HostBridge, ImportRoute, VirtualFs, XMemArena, classify_dll_route};
+use cp_hle::{
+    GpuCmd, HleLibrary, HostBridge, ImportRoute, THUNK_BASE_VA, ThunkEntry, ThunkTable, VirtualFs,
+    XMemArena, classify_dll_route,
+};
 use cp_patches::{BytePatch, PatchRegistry};
 use std::path::PathBuf;
 
@@ -124,4 +127,30 @@ fn classifies_hle_proton_and_missing_dll_routes() {
         classify_dll_route("xsapi_xs.dll"),
         ImportRoute::MissingXbox
     );
+}
+
+#[test]
+fn thunk_table_binds_and_invokes_hle_imports_in_o1() -> Result<(), String> {
+    let mut table = ThunkTable::new();
+    let va_alloc = table.bind("xmem.dll", "XMemAlloc");
+    let va_skip = table.bind("kernel32.dll", "CreateFileW");
+    assert_eq!(va_alloc, THUNK_BASE_VA);
+    assert_eq!(va_skip, 0);
+    assert_eq!(
+        table.lookup(va_alloc),
+        Some(&ThunkEntry {
+            va: THUNK_BASE_VA,
+            lib: HleLibrary::XMem,
+            symbol: String::from("XMemAlloc"),
+        })
+    );
+
+    let vfs = VirtualFs::new(
+        PathBuf::from("/mnt/game"),
+        PathBuf::from("/tmp/cp-temp"),
+        PathBuf::from("/tmp/cp-user"),
+    );
+    let mut bridge = HostBridge::new(vfs, XMemArena::new(4 * 1024 * 1024), PatchRegistry::new());
+    assert_eq!(bridge.invoke_thunk(&table, va_alloc, 65_536)?, 0);
+    Ok(())
 }

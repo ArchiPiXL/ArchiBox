@@ -98,6 +98,10 @@ Read the ADRs below before proposing structural changes so settled decisions are
 - **Completed:** Added `iat_rva` (`FirstThunk`) tracking in `cp_pe::pe64::ImportDll` and pure higher-order `MappedPe64::patch_iat` in `cp_pe::mapper`, writing resolved 64-bit HLE thunk addresses into virtual memory with zero `unsafe`.
 - **Gate:** `task verify` PASS (`62/62` tests, `0` clippy warnings, `98` files / `0` `garde-fou` violations, `0` `unsafe` blocks).
 
+### 2026-11-27 — Phase 15 (`ThunkTable` + Full `PE64 → MappedPe64 → IAT → HostBridge → Vulkan` Pipeline)
+- **Completed:** Added O(1) deterministic `ThunkTable` (`cp-hle::thunks`, base `0xFFFF_8000_0000_0000`), `HostBridge::invoke_thunk`, and wired `MappedPe64::map` + `patch_iat` + `invoke_thunk` into `cp-gpu::boot::run_boot_session`.
+- **Gate:** `task verify` PASS (`63/63` tests, `0` clippy warnings, `99` files / `0` `garde-fou` violations, `0` `unsafe` blocks).
+
 ### 2026-11-27 — Phase 13 (100% PE64 DLL Coverage — 0 Missing DLLs)
 - **Completed:** Added `XboxBvh`, `ConsoleAudio`, `GdkHttp`, `Upscaler`, and `PlatformExt` to `HleLibrary` + Media Foundation / GameInput to `ProtonWin32` (`cp-hle::bridge`, `resolver`, `imports`). Real 120 MB console PE64 audit now reports **`68 / 68` DLLs (`587` symbols) → `11` HLE, `57` Proton/Win32, `0` Missing**.
 - **Gate:** `task verify` PASS (`61/61` tests, `0` clippy warnings, `98` files / `0` `garde-fou` violations, `0` `unsafe` blocks).
@@ -105,3 +109,7 @@ Read the ADRs below before proposing structural changes so settled decisions are
 ### 2026-11-27 — Phase 14 (PE64 `IAT` Thunk Patcher)
 - **Completed:** Added `iat_rva` (`FirstThunk`) tracking in `cp_pe::pe64::ImportDll` and pure higher-order `MappedPe64::patch_iat` in `cp_pe::mapper`, writing resolved 64-bit HLE thunk addresses into virtual memory with zero `unsafe`.
 - **Gate:** `task verify` PASS (`62/62` tests, `0` clippy warnings, `98` files / `0` `garde-fou` violations, `0` `unsafe` blocks).
+
+### 2026-11-27 — Phase 15 (`ThunkTable` + Full `PE64 → MappedPe64 → IAT → HostBridge → Vulkan` Pipeline)
+- **Completed:** Added O(1) deterministic `ThunkTable` (`cp-hle::thunks`, base `0xFFFF_8000_0000_0000`), `HostBridge::invoke_thunk`, and wired `MappedPe64::map` + `patch_iat` + `invoke_thunk` into `cp-gpu::boot::run_boot_session`.
+- **Gate:** `task verify` PASS (`63/63` tests, `0` clippy warnings, `99` files / `0` `garde-fou` violations, `0` `unsafe` blocks).

@@ -4,7 +4,7 @@
 //! into pure state machines so a Proton/Linux PE loader shim stays cleanly isolated.
 
 use crate::imports::{dispatch_d3d12_xs, dispatch_runtime, dispatch_xg_xs, dispatch_xmem};
-use crate::{GpuCmd, ThinCommandList, VirtualFs, XMemArena};
+use crate::{GpuCmd, ThinCommandList, ThunkTable, VirtualFs, XMemArena};
 use cp_patches::{PatchError, PatchRegistry};
 use std::path::PathBuf;
 
@@ -135,6 +135,22 @@ impl HostBridge {
             HleLibrary::XgXs => dispatch_xg_xs(symbol, arg),
             other => dispatch_runtime(other, symbol),
         }
+    }
+
+    /// Resolves a virtual IAT thunk address in `table` and dispatches it to HLE.
+    ///
+    /// # Errors
+    /// Returns an error if `va` is not a bound HLE thunk or dispatch fails.
+    pub fn invoke_thunk(
+        &mut self,
+        table: &ThunkTable,
+        va: u64,
+        arg: u64,
+    ) -> Result<u64, String> {
+        let entry = table
+            .lookup(va)
+            .ok_or_else(|| format!("unknown HLE thunk VA {va:#x}"))?;
+        self.dispatch_import(entry.lib, &entry.symbol, arg)
     }
 
     /// Closes, returns, and resets all recorded GPU commands for submission to `cp-gpu`.

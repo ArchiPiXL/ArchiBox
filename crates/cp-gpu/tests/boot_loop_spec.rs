@@ -39,6 +39,7 @@ fn build_bootable_pe64() -> Vec<u8> {
 
     img[0x400..0x404].copy_from_slice(&0x2040_u32.to_le_bytes());
     img[0x40C..0x410].copy_from_slice(&0x2060_u32.to_le_bytes());
+    img[0x410..0x414].copy_from_slice(&0x20A0_u32.to_le_bytes());
     img[0x440..0x448].copy_from_slice(&0x2080_u64.to_le_bytes());
     img[0x460..0x46C].copy_from_slice(b"d3d12_xs.dll");
     img[0x482..0x48E].copy_from_slice(b"DispatchMesh");
@@ -75,6 +76,7 @@ fn boots_pe64_through_host_bridge_and_renders_frame_on_gpu() -> Result<(), Strin
             entry_point_rva: 0x1000,
             sections: 2,
             matched_hle_dlls: 1,
+            iat_patched: 1,
             patches_applied: 1,
             gpu_commands: 1,
             rendered_pixels: 32 * 32,
