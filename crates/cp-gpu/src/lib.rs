@@ -68,7 +68,10 @@ impl GpuEngine {
                     any_hit |= hit;
                     current = self.device.dispatch_u32(&spirv, &current, gx)?;
                 }
-                GpuCmd::DispatchMesh(_) | GpuCmd::DrawInstanced(_, _) => {}
+                GpuCmd::DispatchMesh(_)
+                | GpuCmd::DrawInstanced(_, _)
+                | GpuCmd::ExecuteIndirect { .. }
+                | GpuCmd::IndirectBarrier => {}
             }
         }
         Ok(ExecResult {

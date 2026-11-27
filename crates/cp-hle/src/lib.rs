@@ -10,7 +10,7 @@ mod vfs;
 mod xmem;
 
 pub use bridge::{BootSummary, HleLibrary, HostBridge};
-pub use cmdlist::{GpuCmd, ThinCommandList};
+pub use cmdlist::{GpuCmd, ThinCommandList, plan_indirect_ordering};
 pub use input::{
     BTN_A, BTN_B, BTN_LB, BTN_MENU, BTN_RB, BTN_X, BTN_Y, DualSenseReport, GamepadState, HostKey,
     InputMapper,
