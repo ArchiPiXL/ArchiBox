@@ -1,6 +1,6 @@
 //! TDD specs for `cp-mem` (64 KiB dirty-page coalescing + LRU budget eviction).
 
-use cp_mem::{BudgetPool, PAGE_SIZE, PageTracker};
+use cp_mem::{BudgetPool, FrameTimeStats, PAGE_SIZE, PageTracker, VramSnapshot};
 
 #[test]
 fn coalesces_adjacent_dirty_pages_and_clears_on_drain() {
@@ -26,4 +26,45 @@ fn evicts_least_recently_used_entries_to_stay_within_budget() {
     let evicted = pool.touch(3, 50);
     assert_eq!(evicted, vec![2]);
     assert_eq!(pool.used_bytes(), 90);
+}
+
+#[test]
+fn vram_snapshot_tracks_headroom_and_budget_pressure() {
+    let ok = VramSnapshot {
+        local_usage_bytes: 8_000,
+        os_budget_bytes: 12_000,
+        dedicated_capacity_bytes: 16_000,
+    };
+    assert_eq!(ok.headroom_bytes(), 4_000);
+    assert!(!ok.over_budget());
+    assert_eq!(ok.usage_percent(), 50);
+
+    let over = VramSnapshot {
+        local_usage_bytes: 14_000,
+        os_budget_bytes: 12_000,
+        dedicated_capacity_bytes: 16_000,
+    };
+    assert_eq!(over.headroom_bytes(), 0);
+    assert!(over.over_budget());
+    assert_eq!(over.usage_percent(), 87);
+}
+
+#[test]
+fn frame_time_stats_computes_p50_p95_p99_with_ring_eviction() {
+    let mut stats = FrameTimeStats::new(100);
+    assert!(stats.is_empty());
+    assert_eq!(stats.percentiles(), None);
+
+    // Push 101 samples (0.0..=100.0): 0.0 gets evicted by 100.0 -> 1.0..=100.0
+    for i in 0..=100_u16 {
+        stats.record(f32::from(i));
+    }
+    assert_eq!(stats.len(), 100);
+    let pct = stats.percentiles();
+    assert!(pct.is_some());
+    let (p50, p95, p99) = pct.unwrap_or((0.0, 0.0, 0.0));
+    assert!((p50 - 50.0).abs() < 1.5);
+    assert!((p95 - 95.0).abs() < 1.5);
+    assert!((p99 - 99.0).abs() < 1.5);
+    assert!(p50 <= p95 && p95 <= p99);
 }

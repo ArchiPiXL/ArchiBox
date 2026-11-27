@@ -3,6 +3,10 @@
 //! Atomic `.tmp` -> rename writes ensure parallel compilation workers never
 //! observe partial shader files.
 
+mod blacklist;
+
+pub use blacklist::BadCache;
+
 use cp_core::{content_hash, hash_hex};
 use std::fs;
 use std::io;
