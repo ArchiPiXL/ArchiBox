@@ -1,6 +1,6 @@
 //! TDD specs for `cp-config` upscaler presets and display profiles.
 
-use cp_config::{DisplayProfile, UpscalerPreset};
+use cp_config::{AmbientRtBand, DisplayProfile, UpscalerPreset};
 
 #[test]
 fn upscaler_presets_resolve_exact_4k_and_series_s_profiles() {
@@ -24,4 +24,20 @@ fn upscaler_presets_resolve_exact_4k_and_series_s_profiles() {
     let ss = UpscalerPreset::SeriesS1080p.to_display_profile(30);
     assert_eq!(ss.render_dims, [1920, 1080]);
     assert_eq!(ss.output_dims, [1920, 1080]);
+}
+
+#[test]
+fn ambient_rt_band_clamps_extremes_and_settles_smoothly() {
+    let band = AmbientRtBand::default_rt_band();
+    assert!((band.clamp_indirect(0.0) - 0.7).abs() < f32::EPSILON);
+    assert!((band.clamp_indirect(4.2) - 1.5).abs() < f32::EPSILON);
+    assert!((band.clamp_indirect(1.1) - 1.1).abs() < f32::EPSILON);
+
+    // Halfway through 250ms settle window (125ms) moves halfway from 0.7 to 1.5 -> 1.1.
+    let mid = band.settle_step(0.7, 2.5, 125.0);
+    assert!((mid - 1.1).abs() < 1e-6);
+
+    // Full settle reaches clamped ceiling.
+    let done = band.settle_step(0.7, 2.5, 500.0);
+    assert!((done - 1.5).abs() < 1e-6);
 }

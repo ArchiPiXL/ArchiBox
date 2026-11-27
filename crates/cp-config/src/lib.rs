@@ -3,8 +3,10 @@
 //! Replaces ad-hoc environment-variable sprawl with explicit, inspectable
 //! profiles tailored to the host GPU, CPU, OS, and memory limits.
 
+mod lighting;
 mod upscaler;
 
+pub use lighting::AmbientRtBand;
 pub use upscaler::{DisplayProfile, UpscalerPreset};
 
 /// Host GPU vendor class used to select optimal shader and Vulkan paths.

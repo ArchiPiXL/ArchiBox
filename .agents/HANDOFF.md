@@ -122,3 +122,12 @@ Read the ADRs below before proposing structural changes so settled decisions are
 ### 2026-11-27 — Phase 18 (Live `GameInput` + `FrameTimeStats` `p99` HUD in Vulkan Window)
 - **Completed:** Wired `cp-hle::InputMapper` (`WASD`/Space/Shift/Escape/Mouse) and `cp-mem::FrameTimeStats` (`p99` ms) into the 100% safe `winit` + `wgpu` Wayland/Vulkan swapchain window (`cp_vk_sys::input_bridge` + `window`).
 - **Gate:** `task verify` PASS (`73/73` tests, `0` clippy warnings, `108` files / `0` `garde-fou` violations, `0` `unsafe` blocks).
+
+### 2026-11-27 — Phases 19A–19E (`VIctory-7900XTX` Breakthroughs Integration)
+- **Completed:**
+  - `19A`: 64-sharded `ShardedJournal` with bounded per-sync fault drain (`cp-mem::journal`).
+  - `19B`: `GpuCmd::ExecuteIndirect` + `plan_indirect_ordering` compute-to-indirect barrier planner (`cp-hle::cmdlist`, `cp-gpu`).
+  - `19C`: Submission-prelude `UploadPrelude` with per-slot deduplication & readiness gating (`cp-gpu::prelude`).
+  - `19D`: 4K `UpscalerPreset` matrix (`Quality`/`Balanced`/`Performance`/`Native4K`/`SeriesS1080p`) & microsecond frame-pacing intervals (`cp-config::upscaler`).
+  - `19E`: `AmbientRtBand` RT indirect-light clamping & smooth settle curve (`cp-config::lighting`).
+- **Gate:** `task verify` PASS (`78/78` tests, `0` clippy warnings, `114` files / `0` `garde-fou` violations, `0` `unsafe` blocks).
