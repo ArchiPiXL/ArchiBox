@@ -70,6 +70,7 @@ fn lift_mimg(state: &mut LiftState, inst: &Instruction) {
 fn lift_generic_vmem(state: &mut LiftState, inst: &Instruction) {
     let w1 = inst.words()[1];
     let vdst = ((w1 >> 24) & 0xFF) as u8;
+    let _ = state.read_vgpr_pair(vdst);
     let zero = state.push(IrOp::ConstU32(0));
     state.write_vgpr(vdst, zero, false);
 }

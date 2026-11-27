@@ -1,5 +1,6 @@
 //! Pure `cp-ir` -> SPIR-V 1.6 lowering pass (with `GlobalInvocationId` & SSBO).
 
+use crate::lower_ext::emit_rdna2_ext;
 use crate::lower_io::{BindingIds, declare_io};
 use crate::{IrOp, IrProgram, ValueId};
 use cp_spirv::{Capability, ExecutionModel, Id, ModuleBuilder, Op};
@@ -65,20 +66,20 @@ impl LowerCtx {
         self.ids.push(Id(0));
     }
 
-    fn emit_binop(&mut self, ty: Id, op: Op, lhs: ValueId, rhs: ValueId) -> Id {
+    pub(crate) fn emit_binop(&mut self, ty: Id, op: Op, lhs: ValueId, rhs: ValueId) -> Id {
         let res = self.module.fresh_id();
         let (a, b) = (self.val(lhs), self.val(rhs));
         self.module.emit_code(op, &[ty.0, res.0, a, b]);
         res
     }
 
-    fn emit_const(&mut self, ty: Id, bits: u32) -> Id {
+    pub(crate) fn emit_const(&mut self, ty: Id, bits: u32) -> Id {
         let res = self.module.fresh_id();
         self.module.emit_type(Op::Constant, &[ty.0, res.0, bits]);
         res
     }
 
-    fn emit_bitcast(&mut self, ty: Id, src: ValueId) -> Id {
+    pub(crate) fn emit_bitcast(&mut self, ty: Id, src: ValueId) -> Id {
         let res = self.module.fresh_id();
         let val = self.val(src);
         self.module.emit_code(Op::Bitcast, &[ty.0, res.0, val]);
@@ -170,7 +171,7 @@ fn emit_int_bits(ctx: &mut LowerCtx, ir_op: IrOp) -> Id {
         IrOp::BitAnd(a, b) => ctx.emit_binop(ctx.u32_ty, Op::BitwiseAnd, a, b),
         IrOp::BitOr(a, b) => ctx.emit_binop(ctx.u32_ty, Op::BitwiseOr, a, b),
         IrOp::BitXor(a, b) => ctx.emit_binop(ctx.u32_ty, Op::BitwiseXor, a, b),
-        _ => Id(0),
+        other => emit_rdna2_ext(ctx, other),
     }
 }
 

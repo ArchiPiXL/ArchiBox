@@ -61,7 +61,17 @@ fn remap_op(op: IrOp, map: &[ValueId]) -> IrOp {
             target,
             vals: [r(vals[0]), r(vals[1]), r(vals[2]), r(vals[3])],
         },
-        other => remap_alu(other, &r),
+        other => remap_ext(other, &r),
+    }
+}
+
+fn remap_ext(op: IrOp, r: &impl Fn(ValueId) -> ValueId) -> IrOp {
+    match op {
+        IrOp::FRoundEven(v) => IrOp::FRoundEven(r(v)),
+        IrOp::PackHalf2x16(a, b) => IrOp::PackHalf2x16(r(a), r(b)),
+        IrOp::SadU8(a, b, c) => IrOp::SadU8(r(a), r(b), r(c)),
+        IrOp::PermLane16(a, b) => IrOp::PermLane16(r(a), r(b)),
+        other => remap_alu(other, r),
     }
 }
 

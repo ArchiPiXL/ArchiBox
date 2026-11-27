@@ -7,6 +7,7 @@ mod lift_cmp;
 mod lift_mem;
 mod lift_scalar;
 mod lift_vector;
+mod lower_ext;
 mod lower_gfx;
 mod lower_io;
 mod lower_spirv;
@@ -78,6 +79,14 @@ pub enum IrOp {
     BitOr(ValueId, ValueId),
     /// Bitwise XOR.
     BitXor(ValueId, ValueId),
+    /// IEEE-754 round-to-nearest-even (`v_rndne_f32`).
+    FRoundEven(ValueId),
+    /// Pack two `f32` values into packed `f16x2` bits (`v_cvt_pkrtz_f16_f32`).
+    PackHalf2x16(ValueId, ValueId),
+    /// Sum of absolute byte differences + accumulator (`v_sad_u8`).
+    SadU8(ValueId, ValueId, ValueId),
+    /// Cross-lane 16-lane wave shuffle (`v_permlane16_b32`).
+    PermLane16(ValueId, ValueId),
     /// Graphics stage export (`EXP` target `0..=7` MRT, `12..=15` POS, 4 `f32` channels).
     Export {
         /// Hardware export target (`0` = `MRT0`, `12` = `POS0`).

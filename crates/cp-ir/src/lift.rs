@@ -43,6 +43,12 @@ impl LiftState {
         zero
     }
 
+    /// Reads an aligned VGPR pair `(v[base], v[base+1])`, rejecting `base == 255` wrap-around.
+    pub(crate) fn read_vgpr_pair(&mut self, base: u8) -> Option<(ValueId, ValueId)> {
+        let hi = base.checked_add(1)?;
+        Some((self.read_vgpr(base, false), self.read_vgpr(hi, false)))
+    }
+
     pub(crate) fn read_sgpr(&mut self, reg: u8, want_float: bool) -> ValueId {
         if let Some(&(id, have_float)) = self.sgprs.get(&reg) {
             return self.coerce(id, have_float, want_float);
