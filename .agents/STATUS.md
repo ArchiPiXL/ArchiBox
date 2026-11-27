@@ -33,3 +33,4 @@
 | Full GFX10 decode + CFG build | **44,386,798 insts**, **2,299,689 blocks**, **129,122 loops** in **522.6 ms** (`0` failures) | `task decode` |
 | Full GFX10 → IR → SPIR-V 1.6 compile | **26,698 / 26,698 (100.00%)** (`VS=2,626`, `PS=12,101`, `CS=11,971`), **326.06M words** in **1.13 s** (`0` failures, `107/107` `spirv-val` valid) | `task compile` |
 | Retail console PE64 executable audit | **10 sections**, **68 / 68 DLLs (587 symbols)**: `11` HLE, `57` Proton/Win32, **`0` Missing** | `task pe` |
+| Retail PE64 map + `.reloc` + IAT patch | **176 MiB** mapped, **598,282** `DIR64` relocs, **587/587** IAT slots (`109` HLE thunks) in **39.8 ms** | `task map` |

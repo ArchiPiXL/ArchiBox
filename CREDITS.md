@@ -40,3 +40,4 @@ Append an entry here when landing a milestone or crate:
 | 2026-11-27 | **ArchiPiXL** | **Phase 13**: Achieved **100% PE64 DLL routing coverage (`68/68` DLLs, `0` missing)** by adding `XboxBvh`, `ConsoleAudio`, `GdkHttp`, `Upscaler`, and `PlatformExt` HLE modules in `cp-hle`. |
 | 2026-11-27 | **ArchiPiXL** | **Phase 14**: Added `FirstThunk` `iat_rva` parsing and zero-`unsafe` `MappedPe64::patch_iat` in `cp-pe` to bind resolved 64-bit HLE thunk addresses in virtual memory. |
 | 2026-11-27 | **ArchiPiXL** | **Phase 15**: Added O(1) deterministic `ThunkTable` (`cp-hle::thunks`), `HostBridge::invoke_thunk`, and end-to-end `PE64 → MappedPe64 → IAT Thunks → HostBridge → Vulkan` boot loop (`cp-gpu::boot`). |
+| 2026-11-27 | **ArchiPiXL** | **Phase 16**: Added `task map` (`clean-port map-pe`) — mapped a real 120 MB console PE64 (**176 MiB** virtual, **598,282** `DIR64` relocs, **587/587** IAT slots, **109** HLE thunks) in **39.78 ms** with zero `unsafe`. |

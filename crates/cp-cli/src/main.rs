@@ -33,6 +33,11 @@ fn main() -> ExitCode {
             pe_inspect::inspect_file,
             pe_inspect::print_report,
         ),
+        Some("map-pe") => run_with_path(
+            args.get(1).map(String::as_str),
+            pe_inspect::map_file,
+            pe_inspect::print_map_report,
+        ),
         Some("inspect-corpus") => run_with_path(
             args.get(1).map(String::as_str),
             corpus::inspect_file,
@@ -128,6 +133,7 @@ fn print_usage() {
     eprintln!("  clean-port window");
     eprintln!("  clean-port window-gfx10");
     eprintln!("  clean-port inspect-pe <path-to-pe64-exe>");
+    eprintln!("  clean-port map-pe <path-to-pe64-exe>");
     eprintln!("  clean-port inspect-corpus <path-to-sgd5-archive>");
     eprintln!("  clean-port decode-corpus <path-to-sgd5-archive>");
     eprintln!("  clean-port compile-corpus <path-to-sgd5-archive>");

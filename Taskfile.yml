@@ -65,3 +65,8 @@ tasks:
     desc: Inspect a PE64 executable (sections and HLE DLL import matches)
     cmds:
       - cargo run --release --bin clean-port -- inspect-pe "{{.PE_PATH}}"
+
+  map:
+    desc: Map a PE64 executable in 64 KiB virtual memory, relocate DIR64, and patch IAT
+    cmds:
+      - cargo run --release --bin clean-port -- map-pe "{{.PE_PATH}}"
