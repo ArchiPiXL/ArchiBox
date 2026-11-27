@@ -3,6 +3,10 @@
 //! Replaces ad-hoc environment-variable sprawl with explicit, inspectable
 //! profiles tailored to the host GPU, CPU, OS, and memory limits.
 
+mod upscaler;
+
+pub use upscaler::{DisplayProfile, UpscalerPreset};
+
 /// Host GPU vendor class used to select optimal shader and Vulkan paths.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GpuVendor {
