@@ -109,6 +109,12 @@ pub fn intersect_triangle(ray: Ray, tri: Triangle) -> Option<TriHit> {
     (0.0..=ray.t_max).contains(&t).then_some(TriHit { t, u, v })
 }
 
+/// Fast shadow-ray occlusion test returning `true` on the first hitting triangle.
+#[must_use]
+pub fn trace_shadow_any_hit(ray: Ray, tris: &[Triangle]) -> bool {
+    tris.iter().any(|&tri| intersect_triangle(ray, tri).is_some())
+}
+
 fn sub3(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 }

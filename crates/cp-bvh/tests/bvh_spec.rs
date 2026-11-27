@@ -1,6 +1,8 @@
 //! TDD specs for `cp-bvh` (RDNA 2 ray-box4 sorting & ray-triangle intersection).
 
-use cp_bvh::{Aabb, Ray, Triangle, intersect_aabb, intersect_box4, intersect_triangle};
+use cp_bvh::{
+    Aabb, Ray, Triangle, intersect_aabb, intersect_box4, intersect_triangle, trace_shadow_any_hit,
+};
 
 #[test]
 fn ray_aabb_hits_and_misses_accurately() {
@@ -75,4 +77,28 @@ fn ray_triangle_computes_exact_t_and_barycentrics() {
         t_max: 10.0,
     };
     assert_eq!(intersect_triangle(miss_ray, tri), None);
+}
+
+#[test]
+fn shadow_any_hit_returns_true_on_first_occluder_and_false_when_clear() {
+    let ray = Ray {
+        origin: [0.2, 0.2, -5.0],
+        dir: [0.0, 0.0, 1.0],
+        t_max: 10.0,
+    };
+    let far_miss = Triangle {
+        v0: [5.0, 5.0, 0.0],
+        v1: [6.0, 5.0, 0.0],
+        v2: [5.0, 6.0, 0.0],
+    };
+    let occluder = Triangle {
+        v0: [0.0, 0.0, 2.0],
+        v1: [1.0, 0.0, 2.0],
+        v2: [0.0, 1.0, 2.0],
+    };
+    assert!(!trace_shadow_any_hit(ray, &[far_miss]));
+    assert!(trace_shadow_any_hit(ray, &[far_miss, occluder]));
+
+    let short_ray = Ray { t_max: 3.0, ..ray };
+    assert!(!trace_shadow_any_hit(short_ray, &[occluder]));
 }

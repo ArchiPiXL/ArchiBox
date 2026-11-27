@@ -75,3 +75,56 @@ fn emits_valid_rgb_gradient_vs_and_ps_shaders() -> Result<(), String> {
     validate_vulkan13(&cp_spirv::gradient::emit_gradient_triangle_vs())?;
     validate_vulkan13(&cp_spirv::gradient::emit_passthrough_color_ps())
 }
+
+#[test]
+fn emits_valid_atomic_compare_exchange_compute_shader() -> Result<(), String> {
+    let mut m = ModuleBuilder::new();
+    m.capability(Capability::Shader);
+    m.memory_model_glsl450();
+
+    let void_ty = m.fresh_id();
+    let fn_ty = m.fresh_id();
+    let u32_ty = m.fresh_id();
+    let wg_ptr_ty = m.fresh_id();
+    let wg_var = m.fresh_id();
+    let scope_wg = m.fresh_id();
+    let sem_none = m.fresh_id();
+    let c_zero = m.fresh_id();
+    let c_one = m.fresh_id();
+    let prev = m.fresh_id();
+    let main_fn = m.fresh_id();
+    let entry_lbl = m.fresh_id();
+
+    m.emit_type(Op::TypeVoid, &[void_ty.0]);
+    m.emit_type(Op::TypeFunction, &[fn_ty.0, void_ty.0]);
+    m.emit_type(Op::TypeInt, &[u32_ty.0, 32, 0]);
+    m.emit_type(Op::TypePointer, &[wg_ptr_ty.0, 4, u32_ty.0]);
+    m.emit_type(Op::Variable, &[wg_ptr_ty.0, wg_var.0, 4]);
+    m.emit_type(Op::Constant, &[u32_ty.0, scope_wg.0, 2]);
+    m.emit_type(Op::Constant, &[u32_ty.0, sem_none.0, 0]);
+    m.emit_type(Op::Constant, &[u32_ty.0, c_zero.0, 0]);
+    m.emit_type(Op::Constant, &[u32_ty.0, c_one.0, 1]);
+
+    m.entry_point(ExecutionModel::GlCompute, main_fn, "main", &[wg_var]);
+    m.local_size(main_fn, [32, 1, 1]);
+
+    m.emit_code(Op::Function, &[void_ty.0, main_fn.0, 0, fn_ty.0]);
+    m.emit_code(Op::Label, &[entry_lbl.0]);
+    m.emit_code(
+        Op::AtomicCompareExchange,
+        &[
+            u32_ty.0,
+            prev.0,
+            wg_var.0,
+            scope_wg.0,
+            sem_none.0,
+            sem_none.0,
+            c_one.0,
+            c_zero.0,
+        ],
+    );
+    m.emit_code(Op::Return, &[]);
+    m.emit_code(Op::FunctionEnd, &[]);
+
+    validate_vulkan13(&m.finish())
+}

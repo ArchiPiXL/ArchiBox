@@ -122,6 +122,8 @@ pub enum Op {
     BitwiseXor = 198,
     /// `OpBitwiseAnd`
     BitwiseAnd = 199,
+    /// `OpAtomicCompareExchange` (`image_cmpswap` / lock-free CAS)
+    AtomicCompareExchange = 230,
     /// `OpLoopMerge`
     LoopMerge = 246,
     /// `OpSelectionMerge`
