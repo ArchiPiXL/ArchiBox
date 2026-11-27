@@ -1,8 +1,8 @@
 //! Parallel GFX10 -> IR -> SPIR-V 1.6 corpus compiler & `spirv-val` benchmark.
 
 use cp_gfx10::decode_program;
-use cp_ir::{emit_spirv, lift_gfx10};
-use cp_pe::{Container, FourCC, Sgd5Record, extract_native_programs};
+use cp_ir::{ShaderStage, emit_stage_spirv, lift_gfx10};
+use cp_pe::{Container, FourCC, HwStage, Sgd5Record, extract_native_programs};
 use cp_spirv::validate_vulkan13;
 use rayon::prelude::*;
 use std::fs;
@@ -12,6 +12,9 @@ use std::time::{Duration, Instant};
 pub(crate) struct CompileReport {
     total_programs: usize,
     compiled_ok: usize,
+    vertex_ok: usize,
+    fragment_ok: usize,
+    compute_ok: usize,
     lift_failed: usize,
     spirv_words: u64,
     validated_ok: usize,
@@ -24,6 +27,9 @@ impl CompileReport {
     fn merge(mut self, other: Self) -> Self {
         self.total_programs += other.total_programs;
         self.compiled_ok += other.compiled_ok;
+        self.vertex_ok += other.vertex_ok;
+        self.fragment_ok += other.fragment_ok;
+        self.compute_ok += other.compute_ok;
         self.lift_failed += other.lift_failed;
         self.spirv_words += other.spirv_words;
         self.validated_ok += other.validated_ok;
@@ -52,7 +58,10 @@ pub(crate) fn print_report(path: &str, report: &CompileReport) {
     println!("Archive:          {path}");
     println!("Elapsed:          {:.2?}", report.elapsed);
     println!("Total programs:   {}", report.total_programs);
-    println!("Compiled SPIR-V:  {}", report.compiled_ok);
+    println!(
+        "Compiled SPIR-V:  {} (VS={}, PS={}, CS={})",
+        report.compiled_ok, report.vertex_ok, report.fragment_ok, report.compute_ok
+    );
     println!("Lift failures:    {}", report.lift_failed);
     println!("SPIR-V words:     {}", report.spirv_words);
     println!(
@@ -81,12 +90,21 @@ fn compile_record(index: usize, record: &Sgd5Record<'_>) -> CompileReport {
     };
     let check_val = index.is_multiple_of(250);
     for prog in programs {
-        compile_one(&mut report, &prog.code, check_val);
+        let stage = map_hw_stage(prog.stage);
+        compile_one(&mut report, &prog.code, stage, check_val);
     }
     report
 }
 
-fn compile_one(report: &mut CompileReport, code: &[u8], check_val: bool) {
+const fn map_hw_stage(hw: HwStage) -> ShaderStage {
+    match hw {
+        HwStage::Ps => ShaderStage::Fragment,
+        HwStage::Vs | HwStage::Gs | HwStage::Es | HwStage::Hs | HwStage::Ls => ShaderStage::Vertex,
+        HwStage::Cs | HwStage::Ms => ShaderStage::Compute,
+    }
+}
+
+fn compile_one(report: &mut CompileReport, code: &[u8], stage: ShaderStage, check_val: bool) {
     report.total_programs += 1;
     let Ok(insts) = decode_program(code) else {
         report.lift_failed += 1;
@@ -94,8 +112,13 @@ fn compile_one(report: &mut CompileReport, code: &[u8], check_val: bool) {
     };
     match lift_gfx10(&insts, [64, 1, 1]) {
         Ok(ir) => {
-            let spirv = emit_spirv(&ir);
+            let spirv = emit_stage_spirv(&ir, stage);
             report.compiled_ok += 1;
+            match stage {
+                ShaderStage::Vertex => report.vertex_ok += 1,
+                ShaderStage::Fragment => report.fragment_ok += 1,
+                ShaderStage::Compute => report.compute_ok += 1,
+            }
             report.spirv_words += u64::try_from(spirv.len()).unwrap_or(0);
             if check_val {
                 validate_sample(report, &spirv);

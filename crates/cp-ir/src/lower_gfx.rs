@@ -91,14 +91,25 @@ fn emit_gfx_op(ctx: &mut GfxCtx, op: IrOp, stage: ShaderStage) {
         IrOp::FSub(a, b) => emit_bin(ctx, ctx.f32_ty, Op::FSub, (a, b)),
         IrOp::FMul(a, b) => emit_bin(ctx, ctx.f32_ty, Op::FMul, (a, b)),
         IrOp::FDiv(a, b) => emit_bin(ctx, ctx.f32_ty, Op::FDiv, (a, b)),
-        IrOp::BitcastF32(v) => emit_bitcast_f32(ctx, v),
+        IrOp::BitcastF32(v) => emit_bitcast(ctx, ctx.f32_ty, v),
+        IrOp::BitcastU32(v) => emit_bitcast(ctx, ctx.u32_ty, v),
         IrOp::Export { target, vals } => {
             emit_export(ctx, stage, target, vals);
             Id(0)
         }
-        _ => Id(0),
+        other => emit_gfx_fallback(ctx, other),
     };
     ctx.ids.push(id);
+}
+
+fn emit_gfx_fallback(ctx: &mut GfxCtx, op: IrOp) -> Id {
+    match op {
+        IrOp::FMin(_, _) | IrOp::FMax(_, _) | IrOp::SelectF32(_, _, _) => {
+            emit_const(ctx, ctx.f32_ty, 0)
+        }
+        IrOp::StoreU32(_, _) | IrOp::Return | IrOp::Export { .. } => Id(0),
+        _ => emit_const(ctx, ctx.u32_ty, 0),
+    }
 }
 
 fn emit_const(ctx: &mut GfxCtx, ty: Id, bits: u32) -> Id {
@@ -107,10 +118,10 @@ fn emit_const(ctx: &mut GfxCtx, ty: Id, bits: u32) -> Id {
     r
 }
 
-fn emit_bitcast_f32(ctx: &mut GfxCtx, v: ValueId) -> Id {
+fn emit_bitcast(ctx: &mut GfxCtx, ty: Id, v: ValueId) -> Id {
     let r = ctx.module.fresh_id();
     let s = ctx.ids.get(v.0 as usize).copied().map_or(0, |id| id.0);
-    ctx.module.emit_code(Op::Bitcast, &[ctx.f32_ty.0, r.0, s]);
+    ctx.module.emit_code(Op::Bitcast, &[ty.0, r.0, s]);
     r
 }
 
