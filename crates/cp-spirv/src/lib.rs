@@ -136,7 +136,8 @@ impl ModuleBuilder {
     }
 }
 
-pub(crate) fn emit_origin_upper_left(m: &mut ModuleBuilder, func: Id) {
+/// Declares `OpExecutionMode OriginUpperLeft` for a fragment entry point.
+pub fn emit_origin_upper_left(m: &mut ModuleBuilder, func: Id) {
     emit_exec_mode(m, func, &[EXEC_MODE_ORIGIN_UPPER_LEFT]);
 }
 

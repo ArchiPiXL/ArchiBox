@@ -7,6 +7,7 @@ mod lift_cmp;
 mod lift_mem;
 mod lift_scalar;
 mod lift_vector;
+mod lower_gfx;
 mod lower_io;
 mod lower_spirv;
 mod operand;
@@ -16,6 +17,7 @@ pub mod structurize;
 mod wave_pair;
 
 pub use lift::lift_gfx10;
+pub use lower_gfx::{ShaderStage, emit_stage_spirv};
 pub use lower_spirv::emit_spirv;
 pub use wave_pair::pair_wave64_for_wave32;
 
@@ -76,6 +78,13 @@ pub enum IrOp {
     BitOr(ValueId, ValueId),
     /// Bitwise XOR.
     BitXor(ValueId, ValueId),
+    /// Graphics stage export (`EXP` target `0..=7` MRT, `12..=15` POS, 4 `f32` channels).
+    Export {
+        /// Hardware export target (`0` = `MRT0`, `12` = `POS0`).
+        target: u8,
+        /// Four `f32` channel SSA values `[x/r, y/g, z/b, w/a]`.
+        vals: [ValueId; 4],
+    },
     /// Function return (`s_endpgm`).
     Return,
 }

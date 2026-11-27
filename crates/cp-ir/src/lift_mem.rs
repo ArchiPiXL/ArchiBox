@@ -13,7 +13,7 @@ pub(crate) fn lift_mem(state: &mut LiftState, inst: &Instruction) -> Result<(), 
             lift_generic_vmem(state, inst);
         }
         Encoding::Vintrp => lift_vintrp(state, inst),
-        Encoding::Exp => {}
+        Encoding::Exp => lift_exp(state, inst),
         _ => {
             return Err(IrError {
                 offset: inst.offset,
@@ -79,4 +79,18 @@ fn lift_vintrp(state: &mut LiftState, inst: &Instruction) {
     let vdst = ((w0 >> 18) & 0xFF) as u8;
     let zero = state.push(IrOp::ConstF32(0));
     state.write_vgpr(vdst, zero, true);
+}
+
+fn lift_exp(state: &mut LiftState, inst: &Instruction) {
+    let w0 = inst.words()[0];
+    let w1 = inst.words()[1];
+    let target = ((w0 >> 4) & 0x3F) as u8;
+    let v0 = state.read_vgpr((w1 & 0xFF) as u8, true);
+    let v1 = state.read_vgpr(((w1 >> 8) & 0xFF) as u8, true);
+    let v2 = state.read_vgpr(((w1 >> 16) & 0xFF) as u8, true);
+    let v3 = state.read_vgpr(((w1 >> 24) & 0xFF) as u8, true);
+    state.push(IrOp::Export {
+        target,
+        vals: [v0, v1, v2, v3],
+    });
 }

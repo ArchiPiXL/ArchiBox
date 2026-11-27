@@ -82,6 +82,8 @@ pub enum Op {
     Decorate = 71,
     /// `OpMemberDecorate`
     MemberDecorate = 72,
+    /// `OpCompositeConstruct`
+    CompositeConstruct = 80,
     /// `OpCompositeExtract`
     CompositeExtract = 81,
     /// `OpBitcast`

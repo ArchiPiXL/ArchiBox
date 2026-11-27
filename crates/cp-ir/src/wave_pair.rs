@@ -57,6 +57,10 @@ fn remap_op(op: IrOp, map: &[ValueId]) -> IrOp {
         IrOp::StoreU32(idx, val) => IrOp::StoreU32(r(idx), r(val)),
         IrOp::BitcastF32(v) => IrOp::BitcastF32(r(v)),
         IrOp::BitcastU32(v) => IrOp::BitcastU32(r(v)),
+        IrOp::Export { target, vals } => IrOp::Export {
+            target,
+            vals: [r(vals[0]), r(vals[1]), r(vals[2]), r(vals[3])],
+        },
         other => remap_alu(other, &r),
     }
 }
