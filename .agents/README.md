@@ -6,7 +6,8 @@ This directory is the shared source of truth for humans and autonomous agents wo
 
 | File | Purpose |
 | :--- | :--- |
-| [STATUS.md](STATUS.md) | Live crate map, test/GPU oracle matrix, and console shader corpus benchmarks. |
+| [STATUS.md](STATUS.md) | Live crate map, test/GPU oracle matrix, and mutation kill-rate dashboard. |
+| [TODO.md](TODO.md) | Master roadmap & prioritized checklist toward a playable Xbox Series X\|S title (GTA 6). |
 | [ISSUES.md](ISSUES.md) | Prioritized issue & task tracker (`OPEN`, `IN_PROGRESS`, `BLOCKED`, `DONE`). |
 | [HANDOFF.md](HANDOFF.md) | Architectural Decision Records (ADRs) and chronological session handoffs. |
 

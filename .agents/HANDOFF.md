@@ -139,3 +139,14 @@ Read the ADRs below before proposing structural changes so settled decisions are
 ### 2026-11-27 — Phase 21 (`task snapshot` Headless GPU PNG & AI Anomaly CLI)
 - **Completed:** Added `clean-port snapshot [archive]` (`task snapshot`, `crates/cp-cli/src/snapshot.rs`) rendering reference + corpus `PS` shaders headless on RTX 4090M (`231 ms`) into `target/screenshots/snapshot/` with PNGs, `manifest.jsonl`, and black-screen suspect flags.
 - **Gate:** `task verify` PASS (`79/79` tests, `0` clippy warnings, `118` files / `0` `garde-fou` violations, `0` `unsafe` blocks).
+
+### 2026-11-28 — Phase 22 (Full Audit Remediation: `cp-io`, Honest `cp-ir`, Dead Code Prune, E2E Checksums & Mutation Gates)
+- **Completed (`0295316`):**
+  - Created `crates/cp-io` as the sole `unsafe`-permitted Haskell-`IO`-style capability crate (`IoToken`, W^X `ExecPage`, live x86-64 `win64` execution), enforced by workspace `unsafe_code = "forbid"` + `task check:io` + `lefthook.yml`.
+  - Removed silent `IAdd`/`FAdd`/`0`/`BitXor` fallbacks in `cp-ir`, replaced fake `lower_ext.rs` stubs with real `GLSL.std.450` (`RoundEven`, `PackHalf2x16`, 4-byte `SadU8`) and `OpGroupNonUniformShuffle`, fixed `wave_pair.rs` multi-workgroup lane math and `structurize.rs` loop body preservation.
+  - Refactored anonymous tuple parameters and duplicated raw SPIR-V magic constants into named structs/enums (`cp_spirv::{StorageClass, Decoration, BuiltIn, GlslStd450}`).
+  - Deleted dead/orphaned code (`cp-bvh`, `cp-formats`, `cp-config::lighting`, `cp-mem::{journal, budget}`, `VramSnapshot`), wired `BadCache`, `UploadPrelude`, `UpscalerPreset`, `cp-io`, and fixed cache keying, `.tmp` thread race, `.bss` RVA bounds, `XMemArena` non-null base, overlapping patches, bounded `zlib_stored` PNG encoder, and JSONL escaping.
+  - Added live Vulkan `e2e_frame_checksum_spec`, IEEE CRC32/Adler-32 `png_spec`, `cli_spec`, `fssm_xdat_spec`, `pe_edge_spec`, `encoding_and_flow_spec`, and memory/tmpfs-safe `task mutate` (`cargo-mutants` in 4 GiB systemd cgroup with `TMPDIR=./target/mutants-tmp`), driving **9 crates to 100.0% mutation kill rate**.
+  - Created [.agents/TODO.md](TODO.md) with the complete roadmap to a playable GTA 6 build.
+- **Gate:** `task verify` PASS (`110` files / `0` `garde-fou` violations, `0` clippy warnings, `check:io` PASS, live `task e2e` PASS).
+- **Recommended Next Pickup:** Start with `DECISION-01` & `IR-01` in [TODO.md](TODO.md).
