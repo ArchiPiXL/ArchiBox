@@ -102,6 +102,8 @@ pub enum Op {
     ConvertUToF = 112,
     /// `OpBitcast`
     Bitcast = 124,
+    /// `OpFNegate`
+    FNegate = 127,
     /// `OpIAdd`
     IAdd = 128,
     /// `OpFAdd`
@@ -138,8 +140,14 @@ pub enum Op {
     BitwiseAnd = 199,
     /// `OpNot`
     Not = 200,
+    /// `OpControlBarrier` (`s_barrier`)
+    ControlBarrier = 224,
     /// `OpAtomicCompareExchange` (`image_cmpswap` / lock-free CAS)
     AtomicCompareExchange = 230,
+    /// `OpAtomicIAdd` (`ds_add_u32`)
+    AtomicIAdd = 234,
+    /// `OpPhi` (SSA block merge)
+    Phi = 245,
     /// `OpGroupNonUniformShuffle`
     GroupNonUniformShuffle = 345,
     /// `OpLoopMerge`
@@ -158,4 +166,6 @@ pub enum Op {
     Return = 253,
     /// `OpSetMeshOutputsEXT` (`SPV_EXT_mesh_shader`)
     SetMeshOutputsExt = 5295,
+    /// `OpDemoteToHelperInvocation` (pixel discard/kill)
+    DemoteToHelperInvocation = 5380,
 }

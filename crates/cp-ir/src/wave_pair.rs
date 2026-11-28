@@ -79,6 +79,28 @@ fn remap_ext(op: IrOp, r: &impl Fn(ValueId) -> ValueId) -> IrOp {
         IrOp::PackHalf2x16(a, b) => IrOp::PackHalf2x16(r(a), r(b)),
         IrOp::SadU8(a, b, c) => IrOp::SadU8(r(a), r(b), r(c)),
         IrOp::PermLane16(a, b) => IrOp::PermLane16(r(a), r(b)),
+        IrOp::Fma(a, b, c) => IrOp::Fma(r(a), r(b), r(c)),
+        other => remap_unary_math(other, r),
+    }
+}
+
+fn remap_unary_math(op: IrOp, r: &impl Fn(ValueId) -> ValueId) -> IrOp {
+    match op {
+        IrOp::FNeg(v) => IrOp::FNeg(r(v)),
+        IrOp::FAbs(v) => IrOp::FAbs(r(v)),
+        IrOp::FSqrt(v) => IrOp::FSqrt(r(v)),
+        IrOp::FRsq(v) => IrOp::FRsq(r(v)),
+        IrOp::FRcp(v) => IrOp::FRcp(r(v)),
+        IrOp::FFloor(v) => IrOp::FFloor(r(v)),
+        IrOp::FFract(v) => IrOp::FFract(r(v)),
+        IrOp::FSin(v) => IrOp::FSin(r(v)),
+        IrOp::FCos(v) => IrOp::FCos(r(v)),
+        IrOp::FExp2(v) => IrOp::FExp2(r(v)),
+        IrOp::FLog2(v) => IrOp::FLog2(r(v)),
+        IrOp::CvtF32ToI32(v) => IrOp::CvtF32ToI32(r(v)),
+        IrOp::CvtI32ToF32(v) => IrOp::CvtI32ToF32(r(v)),
+        IrOp::CvtF32ToU32(v) => IrOp::CvtF32ToU32(r(v)),
+        IrOp::CvtU32ToF32(v) => IrOp::CvtU32ToF32(r(v)),
         other => remap_alu(other, r),
     }
 }

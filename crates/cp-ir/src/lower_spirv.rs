@@ -50,9 +50,9 @@ impl LowerCtx {
         module.emit_type(Op::Constant, &[u32_ty.0, const_u32_zero.0, 0]);
 
         let bindings = needs_io.then(|| declare_io(&mut module, u32_ty, const_u32_zero));
-        let interface: Vec<Id> = bindings
-            .as_ref()
-            .map_or_else(Vec::new, |b| vec![b.global_id_var, b.ssbo_var]);
+        let interface: Vec<Id> = bindings.as_ref().map_or_else(Vec::new, |b| {
+            vec![b.global_id_var, b.workgroup_id_var, b.local_id_var, b.ssbo_var]
+        });
 
         module.entry_point(ExecutionModel::GlCompute, main_fn, "main", &interface);
         module.local_size(main_fn, local_size);
@@ -100,14 +100,19 @@ impl LowerCtx {
         res
     }
 
-    fn emit_lane_id(&mut self) -> Id {
+    fn emit_builtin_x(&mut self, which: u8) -> Id {
         let Some(b) = &self.bindings else {
             return Id(0);
         };
         let vec_val = self.module.fresh_id();
         let lane_x = self.module.fresh_id();
-        let (v3_ty, gid_var) = (b.v3u32_ty.0, b.global_id_var.0);
-        self.module.emit_code(Op::Load, &[v3_ty, vec_val.0, gid_var]);
+        let var = match which {
+            1 => b.workgroup_id_var.0,
+            2 => b.local_id_var.0,
+            _ => b.global_id_var.0,
+        };
+        let v3_ty = b.v3u32_ty.0;
+        self.module.emit_code(Op::Load, &[v3_ty, vec_val.0, var]);
         self.module
             .emit_code(Op::CompositeExtract, &[self.u32_ty.0, lane_x.0, vec_val.0, 0]);
         lane_x
@@ -127,7 +132,9 @@ impl LowerCtx {
         let id = match ir_op {
             IrOp::ConstF32(bits) => self.emit_const(self.f32_ty, bits),
             IrOp::ConstU32(val) => self.emit_const(self.u32_ty, val),
-            IrOp::LaneId => self.emit_lane_id(),
+            IrOp::LaneId => self.emit_builtin_x(0),
+            IrOp::WorkgroupIdX => self.emit_builtin_x(1),
+            IrOp::LocalIdX => self.emit_builtin_x(2),
             IrOp::LoadU32(idx) => emit_load_u32(self, idx),
             IrOp::StoreU32(idx, val) => emit_store_u32(self, idx, val),
             IrOp::BitcastF32(v) => self.emit_bitcast(self.f32_ty, v),
@@ -178,7 +185,7 @@ fn emit_ext_op(ctx: &mut LowerCtx, ir_op: IrOp) -> Id {
         IrOp::PackHalf2x16(lo, hi) => emit_pack_half2x16(ctx, lo, hi),
         IrOp::SadU8(a, b, acc) => emit_sad_u8(ctx, a, b, acc),
         IrOp::PermLane16(val, sel) => emit_perm_lane16(ctx, val, sel),
-        _ => Id(0),
+        other => crate::lower_math::emit_math_op(ctx, other),
     }
 }
 
@@ -221,10 +228,12 @@ fn emit_store_u32(ctx: &mut LowerCtx, idx: ValueId, val: ValueId) -> Id {
 /// Compiles a pure [`IrProgram`] into a SPIR-V 1.6 binary word stream.
 #[must_use]
 pub fn emit_spirv(program: &IrProgram) -> Vec<u32> {
-    let needs_io = program
-        .ops
-        .iter()
-        .any(|op| matches!(op, IrOp::LaneId | IrOp::LoadU32(_) | IrOp::StoreU32(_, _)));
+    let needs_io = program.ops.iter().any(|op| {
+        matches!(
+            op,
+            IrOp::LaneId | IrOp::WorkgroupIdX | IrOp::LocalIdX | IrOp::LoadU32(_) | IrOp::StoreU32(_, _)
+        )
+    });
     let needs_shuffle = program
         .ops
         .iter()

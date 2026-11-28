@@ -56,8 +56,8 @@ fn rejects_unsupported_mimg_vop1_and_vop3_opcodes() -> Result<(), String> {
     let mimg_dec = decode_program(&mimg_code).map_err(|e| e.to_string())?;
     assert!(lift_gfx10(&mimg_dec, [32, 1, 1]).is_err());
 
-    // Unsupported VOP1 opcode (0x33 = v_sqrt_f32) must not silently degrade to a move.
-    let vop1_code = to_bytes(&[(0x3F_u32 << 25) | (0x33 << 9) | 0xF2, sopp(0x01)]);
+    // Unsupported VOP1 opcode (0x7F) must not silently degrade to a move.
+    let vop1_code = to_bytes(&[(0x3F_u32 << 25) | (0x7F << 9) | 0xF2, sopp(0x01)]);
     let vop1_dec = decode_program(&vop1_code).map_err(|e| e.to_string())?;
     assert!(lift_gfx10(&vop1_dec, [32, 1, 1]).is_err());
     Ok(())

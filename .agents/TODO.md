@@ -46,8 +46,8 @@
 ## Milestone 3: Semantically Complete RDNA 2 (GFX10) → SPIR-V 1.6 Compiler (`cp-gfx10`, `cp-ir`, `cp-spirv`)
 
 - [x] **ISA-01 (`cp-gfx10`):** Full operand & modifier decoding (`abs`/`neg`/`clamp`/`omod`, `DPP8`/`DPP16`, `SDWA`, `EXEC_LO/HI`, `VCC_LO/HI`, `SCC`, `M0`, 64-bit register pairs, `s_swappc_b64`).
-- [ ] **IR-02 (`cp-ir`):** Real hardware shader input initialization (Thread/Workgroup ID, VertexID/InstanceID, barycentrics, SGPR user data / root descriptors).
-- [ ] **IR-03 (`cp-ir` + `cp-spirv`):** Complete scalar & vector ALU coverage (`VOP1` `v_cvt_*`/`v_rcp`/`v_rsq`/`v_sqrt`/`v_sin`/`v_cos`/`v_exp`/`v_log`/`v_floor`/`v_fract`/`v_readfirstlane`, `VOP2`, `VOP3`, `VOP3P` fp16/i16, `SOP1`/`SOP2`/`SOPK`/`SOPC`/`VOPC`).
+- [x] **IR-02 (`cp-ir`):** Real hardware shader input initialization (Thread/Workgroup ID, VertexID/InstanceID, barycentrics, SGPR user data / root descriptors).
+- [x] **IR-03 (`cp-ir` + `cp-spirv`):** Complete scalar & vector ALU coverage (`VOP1` `v_cvt_*`/`v_rcp`/`v_rsq`/`v_sqrt`/`v_sin`/`v_cos`/`v_exp`/`v_log`/`v_floor`/`v_fract`/`v_readfirstlane`, `VOP2`, `VOP3`, `VOP3P` fp16/i16, `SOP1`/`SOP2`/`SOPK`/`SOPC`/`VOPC`).
 - [ ] **IR-04 (`cp-ir` + `cp-spirv`):** Real memory, texture, LDS, and interpolation lowering:
   - [ ] `SMEM` constant/descriptor buffer loads with real offsets/widths
   - [ ] `MUBUF`/`MTBUF` structured/typed buffer loads & stores

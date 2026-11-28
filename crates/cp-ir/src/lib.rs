@@ -10,6 +10,7 @@ mod lift_vector;
 mod lower_ext;
 mod lower_gfx;
 mod lower_io;
+mod lower_math;
 mod lower_spirv;
 mod operand;
 pub mod structured;
@@ -37,6 +38,14 @@ pub enum IrOp {
     ConstU32(u32),
     /// Current invocation lane index (`GlobalInvocationId.x`).
     LaneId,
+    /// Compute workgroup X index (`WorkgroupId.x`).
+    WorkgroupIdX,
+    /// Compute local invocation X index (`LocalInvocationId.x`).
+    LocalIdX,
+    /// Vertex shader vertex index (`VertexIndex`).
+    VertexId,
+    /// Vertex shader instance index (`InstanceIndex`).
+    InstanceId,
     /// Load `u32` from storage buffer binding 0 at element index `ValueId`.
     LoadU32(ValueId),
     /// Store `u32` value (`1`) into storage buffer binding 0 at index (`0`).
@@ -87,6 +96,38 @@ pub enum IrOp {
     SadU8(ValueId, ValueId, ValueId),
     /// Cross-lane 16-lane wave shuffle (`v_permlane16_b32`).
     PermLane16(ValueId, ValueId),
+    /// `f32` negation (`OpFNegate`).
+    FNeg(ValueId),
+    /// `f32` absolute value (`GLSL.std.450 FAbs`).
+    FAbs(ValueId),
+    /// `f32` square root (`v_sqrt_f32`).
+    FSqrt(ValueId),
+    /// `f32` reciprocal square root (`v_rsq_f32`).
+    FRsq(ValueId),
+    /// `f32` reciprocal `1.0 / x` (`v_rcp_f32`).
+    FRcp(ValueId),
+    /// `f32` floor (`v_floor_f32`).
+    FFloor(ValueId),
+    /// `f32` fractional part (`v_fract_f32`).
+    FFract(ValueId),
+    /// `f32` sine (`v_sin_f32`).
+    FSin(ValueId),
+    /// `f32` cosine (`v_cos_f32`).
+    FCos(ValueId),
+    /// `f32` base-2 exponential (`v_exp_f32`).
+    FExp2(ValueId),
+    /// `f32` base-2 logarithm (`v_log_f32`).
+    FLog2(ValueId),
+    /// `f32` fused multiply-add `a * b + c` (`v_fma_f32`).
+    Fma(ValueId, ValueId, ValueId),
+    /// Convert `f32` to signed `i32` (`v_cvt_i32_f32`).
+    CvtF32ToI32(ValueId),
+    /// Convert signed `i32` to `f32` (`v_cvt_f32_i32`).
+    CvtI32ToF32(ValueId),
+    /// Convert `f32` to unsigned `u32` (`v_cvt_u32_f32`).
+    CvtF32ToU32(ValueId),
+    /// Convert unsigned `u32` to `f32` (`v_cvt_f32_u32`).
+    CvtU32ToF32(ValueId),
     /// Graphics stage export (`EXP` target `0..=7` MRT, `12..=15` POS, 4 `f32` channels).
     Export {
         /// Hardware export target (`0` = `MRT0`, `12` = `POS0`).

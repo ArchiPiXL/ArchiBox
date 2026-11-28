@@ -5,6 +5,8 @@ use cp_spirv::{BuiltIn, Decoration, Id, ModuleBuilder, Op, StorageClass};
 pub(crate) struct BindingIds {
     pub(crate) v3u32_ty: Id,
     pub(crate) global_id_var: Id,
+    pub(crate) workgroup_id_var: Id,
+    pub(crate) local_id_var: Id,
     pub(crate) ptr_ssbo_u32: Id,
     pub(crate) ssbo_var: Id,
     pub(crate) const_zero: Id,
@@ -14,6 +16,8 @@ pub(crate) fn declare_io(module: &mut ModuleBuilder, u32_ty: Id, const_zero: Id)
     let v3u32_ty = module.fresh_id();
     let ptr_in_v3 = module.fresh_id();
     let global_id_var = module.fresh_id();
+    let workgroup_id_var = module.fresh_id();
+    let local_id_var = module.fresh_id();
     let arr_ty = module.fresh_id();
     let struct_ty = module.fresh_id();
     let ptr_ssbo_struct = module.fresh_id();
@@ -23,14 +27,13 @@ pub(crate) fn declare_io(module: &mut ModuleBuilder, u32_ty: Id, const_zero: Id)
     let in_sc = StorageClass::Input as u32;
     let ssbo_sc = StorageClass::StorageBuffer as u32;
 
-    module.emit_annotation(
-        Op::Decorate,
-        &[
-            global_id_var.0,
-            Decoration::BuiltIn as u32,
-            BuiltIn::GlobalInvocationId as u32,
-        ],
-    );
+    for (var, bi) in [
+        (global_id_var, BuiltIn::GlobalInvocationId),
+        (workgroup_id_var, BuiltIn::WorkgroupId),
+        (local_id_var, BuiltIn::LocalInvocationId),
+    ] {
+        module.emit_annotation(Op::Decorate, &[var.0, Decoration::BuiltIn as u32, bi as u32]);
+    }
     module.emit_annotation(Op::Decorate, &[arr_ty.0, Decoration::ArrayStride as u32, 4]);
     module.emit_annotation(Op::Decorate, &[struct_ty.0, Decoration::Block as u32]);
     module.emit_annotation(
@@ -46,6 +49,8 @@ pub(crate) fn declare_io(module: &mut ModuleBuilder, u32_ty: Id, const_zero: Id)
     module.emit_type(Op::TypeVector, &[v3u32_ty.0, u32_ty.0, 3]);
     module.emit_type(Op::TypePointer, &[ptr_in_v3.0, in_sc, v3u32_ty.0]);
     module.emit_type(Op::Variable, &[ptr_in_v3.0, global_id_var.0, in_sc]);
+    module.emit_type(Op::Variable, &[ptr_in_v3.0, workgroup_id_var.0, in_sc]);
+    module.emit_type(Op::Variable, &[ptr_in_v3.0, local_id_var.0, in_sc]);
     module.emit_type(Op::TypeRuntimeArray, &[arr_ty.0, u32_ty.0]);
     module.emit_type(Op::TypeStruct, &[struct_ty.0, arr_ty.0]);
     module.emit_type(Op::TypePointer, &[ptr_ssbo_struct.0, ssbo_sc, struct_ty.0]);
@@ -55,6 +60,8 @@ pub(crate) fn declare_io(module: &mut ModuleBuilder, u32_ty: Id, const_zero: Id)
     BindingIds {
         v3u32_ty,
         global_id_var,
+        workgroup_id_var,
+        local_id_var,
         ptr_ssbo_u32,
         ssbo_var,
         const_zero,

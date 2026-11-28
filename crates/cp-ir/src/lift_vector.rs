@@ -32,19 +32,54 @@ pub(crate) fn lift_vop1(state: &mut LiftState, inst: &Instruction) -> Result<(),
             let is_f = matches!(raw_src0, 240..=248);
             (state.resolve_src(src0, is_f), is_f)
         }
-        0x23 => {
-            let v = state.resolve_src(src0, true);
-            (state.push(IrOp::FRoundEven(v)), true)
+        0x05 => {
+            let v = state.resolve_src(src0, false);
+            (state.push(IrOp::CvtI32ToF32(v)), true)
         }
+        0x06 => {
+            let v = state.resolve_src(src0, false);
+            (state.push(IrOp::CvtU32ToF32(v)), true)
+        }
+        0x07 => {
+            let v = state.resolve_src(src0, true);
+            (state.push(IrOp::CvtF32ToU32(v)), false)
+        }
+        0x08 => {
+            let v = state.resolve_src(src0, true);
+            (state.push(IrOp::CvtF32ToI32(v)), false)
+        }
+        other => lift_vop1_math(state, inst.offset, other, src0)?,
+    };
+    state.write_vgpr(vdst, val, is_float);
+    Ok(())
+}
+
+fn lift_vop1_math(
+    state: &mut LiftState,
+    offset: usize,
+    opcode: u16,
+    src0: SrcOperand,
+) -> Result<(ValueId, bool), IrError> {
+    let v = state.resolve_src(src0, true);
+    let op = match opcode {
+        0x20 => IrOp::FFract(v),
+        0x23 => IrOp::FRoundEven(v),
+        0x24 => IrOp::FFloor(v),
+        0x25 => IrOp::FExp2(v),
+        0x27 => IrOp::FLog2(v),
+        0x2A => IrOp::FRcp(v),
+        0x2E => IrOp::FRsq(v),
+        0x33 => IrOp::FSqrt(v),
+        0x35 => IrOp::FSin(v),
+        0x36 => IrOp::FCos(v),
         _ => {
             return Err(IrError {
-                offset: inst.offset,
+                offset,
                 reason: "unsupported VOP1 opcode",
             });
         }
     };
-    state.write_vgpr(vdst, val, is_float);
-    Ok(())
+    Ok((state.push(op), true))
 }
 
 pub(crate) fn lift_vop2(state: &mut LiftState, inst: &Instruction) -> Result<(), IrError> {

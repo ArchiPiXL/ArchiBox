@@ -8,6 +8,8 @@ pub enum StorageClass {
     Input = 1,
     /// Shader stage output (`Output`).
     Output = 3,
+    /// Workgroup shared memory / LDS (`Workgroup`).
+    Workgroup = 4,
     /// Thread-private variable (`Private`).
     Private = 6,
     /// Function-local variable (`Function`).
@@ -42,6 +44,8 @@ pub enum Decoration {
 pub enum BuiltIn {
     /// Clip-space vertex position (`Position`).
     Position = 0,
+    /// Fragment shader depth output (`FragDepth`).
+    FragDepth = 22,
     /// Compute workgroup ID (`WorkgroupId`).
     WorkgroupId = 26,
     /// Compute local invocation ID (`LocalInvocationId`).
@@ -50,6 +54,8 @@ pub enum BuiltIn {
     GlobalInvocationId = 28,
     /// Vertex shader vertex index (`VertexIndex`).
     VertexIndex = 42,
+    /// Vertex shader instance index (`InstanceIndex`).
+    InstanceIndex = 43,
     /// `SPV_EXT_mesh_shader` triangle indices (`PrimitiveTriangleIndicesEXT`).
     PrimitiveTriangleIndicesExt = 5296,
 }
@@ -60,14 +66,30 @@ pub enum BuiltIn {
 pub enum GlslStd450 {
     /// IEEE round-to-nearest-even (`RoundEven`).
     RoundEven = 2,
+    /// Floating-point absolute value (`FAbs`).
+    FAbs = 4,
+    /// Floor toward negative infinity (`Floor`).
+    Floor = 8,
     /// Fractional part `x - floor(x)` (`Fract`).
     Fract = 10,
+    /// Sine in radians (`Sin`).
+    Sin = 13,
+    /// Cosine in radians (`Cos`).
+    Cos = 14,
+    /// Base-2 exponential (`Exp2`).
+    Exp2 = 29,
+    /// Base-2 logarithm (`Log2`).
+    Log2 = 30,
     /// Square root (`Sqrt`).
     Sqrt = 31,
+    /// Reciprocal square root (`InverseSqrt`).
+    InverseSqrt = 32,
     /// Unsigned integer minimum (`UMin`).
     UMin = 38,
     /// Unsigned integer maximum (`UMax`).
     UMax = 41,
+    /// Fused multiply-add (`Fma`).
+    Fma = 50,
     /// IEEE 754 `vec2` -> `u32` packed half-float (`PackHalf2x16`).
     PackHalf2x16 = 58,
 }
