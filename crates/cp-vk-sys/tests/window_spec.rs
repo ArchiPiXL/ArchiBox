@@ -13,6 +13,13 @@ fn default_window_config_targets_720p_unlimited_frames() {
     assert_eq!(cfg.height, 720);
     assert_eq!(cfg.max_frames, None);
     assert!(cfg.title.contains("Vulkan"));
+
+    let rt = cp_config::RuntimeConfig::linux_nvidia_ada_30g();
+    let upscaled = WindowConfig::from_runtime_config(&rt, 60);
+    assert_eq!(upscaled.width, 3840);
+    assert_eq!(upscaled.height, 2160);
+    assert!(upscaled.title.contains("Quality"));
+    assert!(upscaled.title.contains("2560x1440->3840x2160"));
 }
 
 #[test]

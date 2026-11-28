@@ -63,6 +63,13 @@ fn batches_multiple_dispatches_and_reuses_persistent_vk_pipeline()
     assert_eq!(stats2.hits, 5);
     assert!(frame2.cache_hit);
 
+    let profile = engine.display_profile(60);
+    assert_eq!(profile.render_dims, [2560, 1440]);
+    assert_eq!(profile.output_dims, [3840, 2160]);
+    let win_cfg = engine.window_config(60);
+    assert_eq!(win_cfg.width, 3840);
+    assert_eq!(win_cfg.height, 2160);
+
     std::fs::remove_dir_all(&cache_dir)?;
     Ok(())
 }

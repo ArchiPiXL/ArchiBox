@@ -160,3 +160,12 @@ Read the ADRs below before proposing structural changes so settled decisions are
   - `M1.5` (`HLE-04`): Added case-insensitive Linux path resolution (`VirtualFs::resolve_case_insensitive`) and real `DirectStorage` batched disk-read + `flate2` (`None`/`Zlib`/`Deflate`) decompression queue (`cp_hle::DStorageQueue`, `dstorage_vfs_spec`).
 - **Gate:** `cargo test --workspace` PASS, `cargo clippy --workspace --all-targets` PASS (`0` warnings), `task e2e` PASS, `task check:io` PASS (`0` `unsafe` outside `crates/cp-io`), `0` `garde-fou` violations in all Milestone 1 files.
 - **Recommended Next Pickup:** Proceed to **Milestone 2** (`D3D-01` COM vtables, `VK-01` Vulkan 1.3+ graphics pipeline) or **IR-01** (`task compile` semantic burn-down) in [TODO.md](TODO.md).
+
+### 2026-11-28 — Milestone 2 Complete (`D3D-01`, `GPU-01`, `VK-01`, `VK-02`, `VK-03`)
+- **Completed:**
+  - `M2.1` (`5b57a17`, `D3D-01`): Added pure zero-`unsafe` D3D12.X COM IIDs & `D3d12Runtime` (`cp-hle::{d3d12, d3d12_iids}`) and live binary-compatible Win64 `#[repr(C)]` COM objects & `extern "win64"` vtables for all 9 D3D12.X interfaces (`cp-io::ComObject`), verified natively on x86-64 CPU in `com_vtable_spec`.
+  - `M2.2` (`89c2088`, `GPU-01` / `VK-01`): Added Vulkan 1.3+ hardware capability queries (`DeviceCapabilities`) and live indexed vertex/index/uniform/sampled-2D-texture/`Depth32Float`/2x-MRT/`draw_indexed_indirect` graphics pipeline (`cp-vk-sys::{graphics, graphics_io}`), verified live on RTX 4090M in `graphics_pipeline_spec`.
+  - `M2.3` (`44fb00f`, `VK-02`): Added persistent BLAKE3-keyed `VkPipelineCache` (`cp-vk-sys::pipeline_cache`) and single-encoder/single-submit `ComputeDevice::dispatch_batch_u32` wired into `GpuEngine::execute_compute`, verified live on RTX 4090M in `pipeline_cache_spec`.
+  - `M2.4` (`VK-03`): Connected `GpuEngine` directly to `SwapchainState` (`winit` window) and `RuntimeConfig::upscaler` (`WindowConfig::from_runtime_config`, `GpuEngine::display_profile`, `window_config`, `render_indexed_scene`, `run_swapchain_window`).
+- **Gate:** `cargo test --workspace` PASS, `task e2e` PASS, `cargo clippy --workspace --all-targets` PASS (`0` warnings), `task check:io` PASS (`0` `unsafe` outside `crates/cp-io`).
+- **Recommended Next Pickup:** Proceed to **Milestone 3** (`ISA-01`, `IR-01`..`IR-06` RDNA 2 → SPIR-V 1.6 semantic compiler) in [TODO.md](TODO.md).

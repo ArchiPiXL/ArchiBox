@@ -17,11 +17,11 @@
 | `cp-patches` | Atomic, byte-verified, overlap-checked patch registry | **100.0%** | Verified via `task mutate` |
 | `cp-hle` | Case-insensitive `VirtualFs`, `DStorageQueue`, `Win32Core`/`Win64Args`, `XMemArena`, `ThinCommandList`, `ThunkTable`, `InputMapper`, `HostBridge` | **100.0%** | Milestone 1 complete (`HLE-01`..`HLE-04`) |
 | `cp-spirv` | Zero-dep SPIR-V 1.6 emitter + `GLSL.std.450` + typed `StorageClass`/`Decoration`/`BuiltIn` | **100.0%** | Validated via `spirv-val vulkan1.3` |
-| `cp-gpu` | `GpuEngine` (`SpirvCache` + `BadCache` + `UploadPrelude`), `BootSession`, `FrameCapture`, PNG + E2E checksums | **100.0%** | Live RTX 4090M + IEEE CRC32/Adler-32 PNG tests |
+| `cp-gpu` | `GpuEngine` (`SpirvCache` + `BadCache` + `UploadPrelude` + batched `VkPipelineCache` + `UpscalerPreset` swapchain bridge), `BootSession`, `FrameCapture`, PNG + E2E checksums | **100.0%** | Milestone 2 complete (`VK-02`, `VK-03`) |
 | `cp-pe` | `PE64` parser/Data Directories (`0/3/5/9/10/13`)/section perms/reloc mapper (`DIR64`+`HIGHLOW`) + `SGD5`, `DXBC`, `DXIL`, `XDAT`, `FSSM`, `PS\0\x09` | **~97.5%+** | Milestone 1 complete (`PE-02`) |
 | `cp-gfx10` | Zero-alloc (`Copy` 5-word) GFX10 encoding & CFG/far-jump decoder | **55.9%+** | Added `encoding_and_flow_spec` (re-measure next) |
 | `cp-ir` | Pure SSA IR, honest GFX10 lifter (no silent fallbacks), real `GLSL.std.450` ext ops, Wave32 pairing | **50.7%** | Semantic burn-down tracked in `TODO.md` |
-| `cp-vk-sys` | Safe Vulkan compute/triangle pass, `winit` swapchain + live `GameInput`/`p99` HUD | **19.4%** | GUI event loop; real Vulkan 1.3 renderer next |
+| `cp-vk-sys` | Safe Vulkan 1.3+ indexed/textured/depth/2x-MRT/indirect graphics pipeline, `VkPipelineCache`, `DeviceCapabilities`, `winit` swapchain + `UpscalerPreset` HUD | **19.4%** | Milestone 2 complete (`GPU-01`, `VK-01`..`VK-03`) |
 | `cp-cli` | Native Linux CLI (`profile`, `bridge`, `pe`, `map`, `snapshot`, `window`, `*-corpus`) | *E2E added* | Added `cli_spec.rs` covering all 9 subcommands |
 
 > See [TODO.md](TODO.md) for the honest gap analysis and prioritized milestones required to run GTA 6.

@@ -4,6 +4,7 @@
 use crate::VkError;
 use crate::input_bridge::{format_hud_title, map_mouse_button, map_winit_key};
 use crate::swapchain::SwapchainState;
+use cp_config::RuntimeConfig;
 use cp_hle::{GamepadState, HostKey, InputMapper};
 use cp_mem::FrameTimeStats;
 use std::sync::Arc;
@@ -34,6 +35,25 @@ impl Default for WindowConfig {
             title: String::from("ArchiBox — Native Vulkan 1.3"),
             width: 1280,
             height: 720,
+            max_frames: None,
+        }
+    }
+}
+
+impl WindowConfig {
+    /// Builds a [`WindowConfig`] directly from a [`RuntimeConfig`]'s `upscaler` preset (`VK-03`).
+    #[must_use]
+    pub fn from_runtime_config(cfg: &RuntimeConfig, target_fps: u32) -> Self {
+        let profile = cfg.upscaler.to_display_profile(target_fps);
+        let [rw, rh] = profile.render_dims;
+        let [ow, oh] = profile.output_dims;
+        Self {
+            title: format!(
+                "ArchiBox — Vulkan 1.3 [{:?} {rw}x{rh}->{ow}x{oh}]",
+                cfg.upscaler
+            ),
+            width: ow,
+            height: oh,
             max_frames: None,
         }
     }

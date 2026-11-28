@@ -6,6 +6,7 @@ license.workspace = true
 
 [dependencies]
 blake3.workspace = true
+cp-config.workspace = true
 cp-hle = { path = "../cp-hle" }
 cp-mem = { path = "../cp-mem" }
 pollster.workspace = true

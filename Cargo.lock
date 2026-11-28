@@ -435,6 +435,7 @@ name = "cp-vk-sys"
 version = "0.1.0"
 dependencies = [
  "blake3",
+ "cp-config",
  "cp-hle",
  "cp-ir",
  "cp-mem",

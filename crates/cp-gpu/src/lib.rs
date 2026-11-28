@@ -7,10 +7,11 @@ pub mod replay;
 pub mod screenshot;
 
 use cp_cache::{BadCache, CacheKey, SpirvCache};
-use cp_config::{RuntimeConfig, WaveStrategy};
+use cp_config::{DisplayProfile, RuntimeConfig, WaveStrategy};
 use cp_hle::GpuCmd;
 use cp_ir::{IrOp, IrProgram, emit_spirv, pair_wave64_for_wave32};
-use cp_vk_sys::{ComputeDevice, PipelineCacheStats, VkError};
+use cp_vk_sys::window::{WindowConfig, run_triangle_window};
+use cp_vk_sys::{ComputeDevice, GraphicsPassSpec, MrtFrame, PipelineCacheStats, VkError};
 use prelude::UploadPrelude;
 use std::collections::BTreeMap;
 
@@ -106,6 +107,39 @@ impl GpuEngine {
             output,
             cache_hit: any_hit,
         })
+    }
+
+    /// Returns the resolved [`DisplayProfile`] for this engine's `RuntimeConfig::upscaler` (`VK-03`).
+    #[must_use]
+    pub const fn display_profile(&self, target_fps: u32) -> DisplayProfile {
+        self.config.upscaler.to_display_profile(target_fps)
+    }
+
+    /// Builds a [`WindowConfig`] wired to this engine's `RuntimeConfig::upscaler` (`VK-03`).
+    #[must_use]
+    pub fn window_config(&self, target_fps: u32) -> WindowConfig {
+        WindowConfig::from_runtime_config(&self.config, target_fps)
+    }
+
+    /// Executes an indexed, depth-tested, textured 2x-MRT Vulkan graphics pass (`VK-01`).
+    ///
+    /// # Errors
+    /// Returns [`VkError`] if parameters are invalid or GPU readback fails.
+    pub fn render_indexed_scene(&self, spec: &GraphicsPassSpec<'_>) -> Result<MrtFrame, VkError> {
+        self.device.render_indexed_scene(spec)
+    }
+
+    /// Launches the native `winit` Vulkan swapchain window using this engine's upscaler preset (`VK-03`).
+    ///
+    /// # Errors
+    /// Returns [`VkError`] if window creation or surface presentation fails.
+    pub fn run_swapchain_window(
+        &self,
+        vs_spirv: &[u32],
+        ps_spirv: &[u32],
+        target_fps: u32,
+    ) -> Result<u32, VkError> {
+        run_triangle_window(self.window_config(target_fps), vs_spirv, ps_spirv)
     }
 
     /// Renders a 3-vertex fullscreen/triangle pass via SPIR-V `VS` + `PS`
