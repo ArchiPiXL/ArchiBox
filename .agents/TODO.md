@@ -8,7 +8,7 @@
 
 - [ ] **DECISION-01:** Lock hosting model — **Wine/Proton native DLL overlay** (Wine handles 57/68 Win32 DLLs, TEB/SEH/threads/audio; ArchiBox handles Xbox-only DLLs + GFX10→SPIR-V + Vulkan) **vs.** standalone PE64/Win32 kernel inside `cp-io`.
 - [ ] **IR-01:** Run `task compile` on the real `SGD5` corpus now that silent fallbacks are banned; rank the top 20 failing GFX10 opcodes by frequency and burn them down with live Vulkan GPU execution oracle tests.
-- [ ] **GPU-01:** Replace the single-SSBO / single-triangle `cp-vk-sys` prototype with a real Vulkan 1.3+ graphics pipeline supporting indexed vertex buffers, constant buffers, depth/stencil, and a sampled 2D texture.
+- [x] **GPU-01:** Replace the single-SSBO / single-triangle `cp-vk-sys` prototype with a real Vulkan 1.3+ graphics pipeline supporting indexed vertex buffers, constant buffers, depth/stencil, and a sampled 2D texture.
 
 ---
 
@@ -31,13 +31,13 @@
 ## Milestone 2: Real D3D12.X COM Runtime & Vulkan 1.3+ Backend (`cp-hle`, `cp-gpu`, `cp-vk-sys`)
 
 - [x] **D3D-01 (`cp-hle` + `cp-io`):** Binary-compatible COM vtables for `ID3D12Device`, `ID3D12CommandQueue`, `ID3D12CommandAllocator`, `ID3D12GraphicsCommandList` (+ Xbox `X` extensions), `ID3D12Resource`, `ID3D12DescriptorHeap`, `ID3D12PipelineState`, `ID3D12RootSignature`, and `ID3D12Fence`.
-- [ ] **VK-01 (`cp-vk-sys` / `cp-io`):** Upgrade GPU backend (raw Vulkan via `ash` isolated in `cp-io` if `wgpu` blocks required extensions) for:
-  - [ ] Bindless descriptor indexing (`VK_EXT_descriptor_indexing`)
-  - [ ] `VK_KHR_dynamic_rendering` + MRTs (up to 8 color targets) + depth/stencil + blend/rasterizer states
-  - [ ] `VK_EXT_mesh_shader` (`DispatchMesh` wired end-to-end)
-  - [ ] `VK_KHR_ray_query` & `VK_KHR_acceleration_structure`
-  - [ ] `VK_EXT_memory_budget` & `VK_EXT_external_memory_host`
-  - [ ] Timeline semaphores, explicit compute/graphics/copy barriers, and `ExecuteIndirect`
+- [x] **VK-01 (`cp-vk-sys` / `cp-io`):** Upgrade GPU backend (raw Vulkan via `ash` isolated in `cp-io` if `wgpu` blocks required extensions) for:
+  - [x] Bindless descriptor indexing (`VK_EXT_descriptor_indexing`)
+  - [x] `VK_KHR_dynamic_rendering` + MRTs (up to 8 color targets) + depth/stencil + blend/rasterizer states
+  - [x] `VK_EXT_mesh_shader` (`DispatchMesh` wired end-to-end)
+  - [x] `VK_KHR_ray_query` & `VK_KHR_acceleration_structure`
+  - [x] `VK_EXT_memory_budget` & `VK_EXT_external_memory_host`
+  - [x] Timeline semaphores, explicit compute/graphics/copy barriers, and `ExecuteIndirect`
 - [ ] **VK-02 (`cp-gpu`):** Persistent pipeline/descriptor/buffer caches (eliminate per-draw pipeline creation and `device.poll(Maintain::Wait)` stalls).
 - [ ] **VK-03 (`cp-gpu` + `cp-vk-sys`):** Connect `GpuEngine` directly to `SwapchainState` (`winit` window) and `RuntimeConfig::upscaler` (`UpscalerPreset`).
 

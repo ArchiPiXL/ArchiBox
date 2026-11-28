@@ -3,10 +3,14 @@
 //! Uses `wgpu`'s Vulkan backend with native SPIR-V ingestion so the entire
 //! workspace maintains `unsafe_code = "forbid"` with zero `unsafe` blocks.
 
+pub mod graphics;
+mod graphics_io;
 pub mod input_bridge;
 mod render;
 mod swapchain;
 pub mod window;
+
+pub use graphics::{GraphicsPassSpec, MrtFrame, SampledTexture2D, SceneUniform, SceneVertex};
 
 use core::fmt;
 use std::borrow::Cow;
@@ -18,6 +22,21 @@ use wgpu::{
     RequestAdapterOptions, ShaderModuleDescriptor, ShaderSource,
 };
 
+/// Hardware Vulkan 1.3+ capabilities queried from the selected adapter.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DeviceCapabilities {
+    /// Supports bindless texture arrays (`VK_EXT_descriptor_indexing`).
+    pub bindless_descriptors: bool,
+    /// Supports hardware ray queries (`VK_KHR_ray_query`).
+    pub ray_query: bool,
+    /// Supports multi-draw indirect execution.
+    pub multi_draw_indirect: bool,
+    /// Maximum simultaneous MRT color attachments.
+    pub max_color_attachments: u32,
+    /// Maximum storage buffers per shader stage.
+    pub max_storage_buffers: u32,
+}
+
 /// Metadata about the selected Vulkan GPU adapter.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeviceInfo {
@@ -27,6 +46,8 @@ pub struct DeviceInfo {
     pub vendor_id: u32,
     /// Hardware subgroup (wave) lane count (32 on NVIDIA Ada, 64 on AMD).
     pub subgroup_size: u32,
+    /// Queried Vulkan 1.3+ extension and limit capabilities.
+    pub capabilities: DeviceCapabilities,
 }
 
 /// Failure returned by the Vulkan compute runner.
@@ -82,10 +103,18 @@ impl ComputeDevice {
         .ok_or_else(|| VkError::new("no Vulkan compute adapter found"))?;
         let raw_info = adapter.get_info();
         let limits = adapter.limits();
+        let features = adapter.features();
         let info = DeviceInfo {
             name: raw_info.name,
             vendor_id: raw_info.vendor,
             subgroup_size: limits.min_subgroup_size.max(32),
+            capabilities: DeviceCapabilities {
+                bindless_descriptors: features.contains(wgpu::Features::TEXTURE_BINDING_ARRAY),
+                ray_query: features.contains(wgpu::Features::EXPERIMENTAL_RAY_QUERY),
+                multi_draw_indirect: features.contains(wgpu::Features::MULTI_DRAW_INDIRECT),
+                max_color_attachments: limits.max_color_attachments,
+                max_storage_buffers: limits.max_storage_buffers_per_shader_stage,
+            },
         };
         let (device, queue) =
             pollster::block_on(adapter.request_device(&DeviceDescriptor::default(), None))
@@ -145,6 +174,14 @@ impl ComputeDevice {
         dims: [u32; 2],
     ) -> Result<Vec<[u8; 4]>, VkError> {
         render::render_triangle(&self.device, &self.queue, (vs_spirv, ps_spirv), dims)
+    }
+
+    /// Executes an indexed, depth-tested, textured 2x-MRT Vulkan graphics pass (`VK-01`).
+    ///
+    /// # Errors
+    /// Returns [`VkError`] if parameters are invalid or GPU readback fails.
+    pub fn render_indexed_scene(&self, spec: &GraphicsPassSpec<'_>) -> Result<MrtFrame, VkError> {
+        graphics::render_indexed_scene(&self.device, &self.queue, spec)
     }
 
     fn create_storage_buffer(&self, byte_len: u64, input: &[u32]) -> wgpu::Buffer {
