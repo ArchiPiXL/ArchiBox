@@ -6,8 +6,13 @@
 mod decode;
 mod encoding;
 mod flow;
+pub mod operands;
 
 pub use decode::decode_program;
+pub use operands::{
+    Dpp16Ctrl, Omod, Operand, RegPair, SdwaCtrl, Vop3Mods, decode_dpp16, decode_sdwa, decode_src9,
+    decode_vop3_mods, is_swappc_b64,
+};
 
 use core::fmt;
 
