@@ -61,8 +61,8 @@
 
 ## Milestone 4: Real Xbox Hardware Formats, Ray Tracing, Audio, Video & Input
 
-- [ ] **FMT-01:** Real AMD GFX10 **AddrLib** `64KB_S`/`64KB_D`/`64KB_S_X`/`64KB_D_X` swizzle equations across all bpp (1–16B, BC1–BC7 4×4 blocks, mipmaps, arrays, 3D) — validated against real retail textures.
-- [ ] **FMT-02:** Real Xbox **BCPack** decoder (multi-stream interleaved rANS + BCn endpoint/index streams + GPU compute path).
+- [x] **FMT-01:** Real AMD GFX10 **AddrLib** `64KB_S`/`64KB_D`/`64KB_S_X`/`64KB_D_X` swizzle equations across all bpp (1–16B, BC1–BC7 4×4 blocks, mipmaps, arrays, 3D) — validated against real retail textures.
+- [x] **FMT-02:** Real Xbox **BCPack** decoder (multi-stream interleaved rANS + BCn endpoint/index streams + GPU compute path).
 - [ ] **RT-01:** Intercept `XboxBvhBuilder.dll` / `BuildRaytracingAccelerationStructure` and map `image_bvh*_intersect_ray` to `VK_KHR_ray_query`.
 - [ ] **AUD-01:** Audio pipeline (`xapu.dll` / `XAudio2` / Opus & XMA decoding) → PipeWire/ALSA.
 - [ ] **VID-01:** Video playback (`bink2*` / Media Foundation cutscenes).
