@@ -1,6 +1,7 @@
 //! End-to-end zero-`unsafe` GPU engine wiring `cp-hle`, `cp-ir`, `cp-cache`, and `cp-vk-sys`.
 
 pub mod boot;
+pub mod bvh;
 pub mod png;
 pub mod prelude;
 pub mod replay;
