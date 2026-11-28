@@ -15,11 +15,11 @@
 ## Milestone 1: Boot & Execute Retail x86-64 PE64 Guest Code (`cp-io`, `cp-pe`, `cp-hle`)
 
 - [ ] **PE-01 (`cp-io` + `cp-pe`):** Map PE64 sections into real OS virtual memory (`mmap` + per-section W^X `Characteristics`: `RX` for `.text`, `R` for `.rdata`, `RW` for `.data`/`.bss`).
-- [ ] **PE-02 (`cp-pe`):** Parse & honor missing PE64 Data Directories:
-  - [ ] **TLS (`dir 9`)**: `.tls` template init, `_tls_index`, and `AddressOfCallBacks`.
-  - [ ] **SEH / `.pdata` (`dir 3`)**: x86-64 unwind tables & exception handling.
-  - [ ] **Base Relocations (`dir 5`)**: Read Data Directory 5 instead of hardcoded `".reloc"` section name; support `HIGHLOW` alongside `DIR64`.
-  - [ ] **Exports / Forwarded Exports (`dir 0`)**, **Delay-Load Imports (`dir 13`)**, **Load Config / GS Cookie (`dir 10`)**.
+- [x] **PE-02 (`cp-pe`):** Parse & honor missing PE64 Data Directories:
+  - [x] **TLS (`dir 9`)**: `.tls` template init, `_tls_index`, and `AddressOfCallBacks`.
+  - [x] **SEH / `.pdata` (`dir 3`)**: x86-64 unwind tables & exception handling.
+  - [x] **Base Relocations (`dir 5`)**: Read Data Directory 5 instead of hardcoded `".reloc"` section name; support `HIGHLOW` alongside `DIR64`.
+  - [x] **Exports / Forwarded Exports (`dir 0`)**, **Delay-Load Imports (`dir 13`)**, **Load Config / GS Cookie (`dir 10`)**.
 - [ ] **IO-01 (`cp-io`):** Win64 `TEB`/`PEB` setup (`arch_prctl(ARCH_SET_GS)`), userspace `extern "win64"` ABI thunk trampolines (replacing kernel-space `0xFFFF_8000_...` VAs), and `SIGILL` trap emulation for AMD-only `clzero` on Intel hosts.
 - [ ] **HLE-01 (`cp-hle` + `cp-io`):** Wire real Win32 / Proton DLL resolution for the 57 Win32 DLLs (no more `NULL` IAT slots).
 - [ ] **HLE-02 (`cp-hle`):** Replace `(lib, symbol, arg: u64)` stub ABI with real Win64 multi-arg / struct-pointer / COM-vtable marshaling.

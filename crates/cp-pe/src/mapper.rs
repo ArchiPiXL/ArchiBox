@@ -5,7 +5,15 @@ use cp_core::ParseError;
 use cp_core::bytes::{read_u16, read_u32, read_u64, slice_at};
 
 const PAGE_ALIGN_64K: usize = 65_536;
+const REL_BASED_HIGHLOW: u16 = 3;
 const REL_BASED_DIR64: u16 = 10;
+
+/// Byte range of a single PE base-relocation block inside mapped image memory.
+#[derive(Debug, Clone, Copy)]
+struct RelocSpan {
+    start: usize,
+    end: usize,
+}
 
 /// Virtual-memory image of a mapped and relocated PE64 executable.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -43,7 +51,7 @@ impl MappedPe64 {
         }
         let delta = load_base.wrapping_sub(pe.image_base);
         let relocs_applied = if delta != 0 {
-            apply_reloc_section(&pe.sections, &mut memory, delta)
+            apply_relocations(pe, &mut memory, delta)
         } else {
             0
         };
@@ -105,44 +113,69 @@ fn copy_section(raw: &[u8], sec: &PeSection, memory: &mut [u8]) -> Result<(), Pa
     Ok(())
 }
 
-fn apply_reloc_section(sections: &[PeSection], memory: &mut [u8], delta: u64) -> usize {
-    let Some(reloc) = sections.iter().find(|s| s.name == ".reloc") else {
+fn resolve_reloc_span(pe: &Pe64Image, mem_len: usize) -> Option<RelocSpan> {
+    if pe.dirs.relocs.rva != 0 && pe.dirs.relocs.size != 0 {
+        let start = usize::try_from(pe.dirs.relocs.rva).ok()?;
+        let len = usize::try_from(pe.dirs.relocs.size).ok()?;
+        return Some(RelocSpan {
+            start,
+            end: start.saturating_add(len).min(mem_len),
+        });
+    }
+    let reloc = pe.sections.iter().find(|s| s.name == ".reloc")?;
+    let start = usize::try_from(reloc.virtual_address).ok()?;
+    let len = usize::try_from(reloc.virtual_size.min(reloc.raw_size)).ok()?;
+    Some(RelocSpan {
+        start,
+        end: start.saturating_add(len).min(mem_len),
+    })
+}
+
+fn apply_relocations(pe: &Pe64Image, memory: &mut [u8], delta: u64) -> usize {
+    let Some(span) = resolve_reloc_span(pe, memory.len()) else {
         return 0;
     };
-    let start = usize::try_from(reloc.virtual_address).unwrap_or(0);
-    let len = usize::try_from(reloc.virtual_size.min(reloc.raw_size)).unwrap_or(0);
-    let end = start.saturating_add(len).min(memory.len());
-    let mut cursor = start;
+    let mut cursor = span.start;
     let mut applied = 0usize;
-    while cursor + 8 <= end {
+    while cursor + 8 <= span.end {
         let page_rva = read_u32(memory, cursor).unwrap_or(0);
         let block_size = usize::try_from(read_u32(memory, cursor + 4).unwrap_or(0)).unwrap_or(0);
-        if block_size < 8 || cursor + block_size > end {
+        if block_size < 8 || cursor + block_size > span.end {
             break;
         }
-        applied += apply_reloc_block(memory, (cursor + 8, cursor + block_size), page_rva, delta);
+        let block = RelocSpan {
+            start: cursor + 8,
+            end: cursor + block_size,
+        };
+        applied += apply_reloc_block(memory, block, page_rva, delta);
         cursor += block_size;
     }
     applied
 }
 
-fn apply_reloc_block(
-    memory: &mut [u8],
-    range: (usize, usize),
-    page_rva: u32,
-    delta: u64,
-) -> usize {
-    let mut pos = range.0;
+fn apply_reloc_block(memory: &mut [u8], span: RelocSpan, page_rva: u32, delta: u64) -> usize {
+    let mut pos = span.start;
     let mut count = 0usize;
-    while pos + 2 <= range.1 {
+    while pos + 2 <= span.end {
         let entry = read_u16(memory, pos).unwrap_or(0);
-        if (entry >> 12) == REL_BASED_DIR64 {
-            let target = usize::try_from(page_rva).unwrap_or(0) + usize::from(entry & 0x0FFF);
-            if let Ok(orig) = read_u64(memory, target) {
-                let patched = orig.wrapping_add(delta);
-                memory[target..target + 8].copy_from_slice(&patched.to_le_bytes());
-                count += 1;
+        let target = usize::try_from(page_rva).unwrap_or(0) + usize::from(entry & 0x0FFF);
+        match entry >> 12 {
+            REL_BASED_DIR64 => {
+                if let Ok(orig) = read_u64(memory, target) {
+                    let patched = orig.wrapping_add(delta);
+                    memory[target..target + 8].copy_from_slice(&patched.to_le_bytes());
+                    count += 1;
+                }
             }
+            REL_BASED_HIGHLOW => {
+                if let Ok(orig) = read_u32(memory, target) {
+                    let delta32 = u32::try_from(delta & 0xFFFF_FFFF).unwrap_or(0);
+                    let patched = orig.wrapping_add(delta32);
+                    memory[target..target + 4].copy_from_slice(&patched.to_le_bytes());
+                    count += 1;
+                }
+            }
+            _ => {}
         }
         pos += 2;
     }

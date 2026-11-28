@@ -1,5 +1,12 @@
 //! Pure zero-panic PE64 (`PE32+` AMD64) executable header, section, and import parser.
 
+use crate::pe_dirs::{
+    DelayImportDll, ExportSymbol, LoadConfig, PeDirectories, RuntimeFunction, TlsDirectory,
+    parse_data_directories, parse_delay_imports, parse_exports, parse_load_config, parse_pdata,
+    parse_tls,
+};
+pub use crate::section::PeSection;
+use crate::section::{read_cstr_rva, rva_to_file_offset};
 use cp_core::ParseError;
 use cp_core::bytes::{read_u16, read_u32, read_u64, slice_at};
 
@@ -8,19 +15,16 @@ const PE_SIG: u32 = 0x0000_4550; // "PE\0\0"
 const MACHINE_AMD64: u16 = 0x8664;
 const PE32_PLUS_MAGIC: u16 = 0x020B;
 
-/// Single section entry from a PE64 section table.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PeSection {
-    /// UTF-8 section name (up to 8 bytes, NUL-trimmed).
-    pub name: String,
-    /// Relative virtual address when mapped in memory.
-    pub virtual_address: u32,
-    /// Size in memory.
-    pub virtual_size: u32,
-    /// Byte offset inside the raw file.
-    pub raw_offset: u32,
-    /// Byte size inside the raw file.
-    pub raw_size: u32,
+struct CoffHeader {
+    num_sections: u16,
+    opt_size: u16,
+    opt_off: usize,
+}
+
+struct OptionalHeader {
+    entry_point_rva: u32,
+    image_base: u64,
+    dirs: PeDirectories,
 }
 
 /// Imported DLL name and its resolved function symbol names.
@@ -41,10 +45,22 @@ pub struct Pe64Image {
     pub entry_point_rva: u32,
     /// Preferred 64-bit load address (`ImageBase`).
     pub image_base: u64,
+    /// Optional Header Data Directory locations.
+    pub dirs: PeDirectories,
     /// Section headers in file order.
     pub sections: Vec<PeSection>,
     /// Parsed DLL import table entries.
     pub imports: Vec<ImportDll>,
+    /// Exported symbols (Data Directory 0).
+    pub exports: Vec<ExportSymbol>,
+    /// SEH `.pdata` runtime functions (Data Directory 3).
+    pub pdata: Vec<RuntimeFunction>,
+    /// TLS directory (Data Directory 9), if present.
+    pub tls: Option<TlsDirectory>,
+    /// Load configuration / GS cookie (Data Directory 10), if present.
+    pub load_config: Option<LoadConfig>,
+    /// Delay-load DLL descriptors (Data Directory 13).
+    pub delay_imports: Vec<DelayImportDll>,
 }
 
 impl Pe64Image {
@@ -54,19 +70,24 @@ impl Pe64Image {
     /// Returns [`ParseError`] if headers are truncated or invalid.
     pub fn parse(data: &[u8]) -> Result<Self, ParseError> {
         let pe_off = parse_dos_header(data)?;
-        let (num_sections, opt_size, opt_off) = parse_coff_header(data, pe_off)?;
-        let (entry_point_rva, image_base, import_rva) =
-            parse_optional_header(data, opt_off, opt_size)?;
-        let sec_off = opt_off + usize::from(opt_size);
-        let sections = parse_sections(data, sec_off, num_sections)?;
-        let imports = if import_rva != 0 {
-            parse_imports(data, &sections, import_rva)
+        let coff = parse_coff_header(data, pe_off)?;
+        let opt = parse_optional_header(data, coff.opt_off, coff.opt_size)?;
+        let sec_off = coff.opt_off + usize::from(coff.opt_size);
+        let sections = parse_sections(data, sec_off, coff.num_sections)?;
+        let imports = if opt.dirs.imports.rva != 0 {
+            parse_imports(data, &sections, opt.dirs.imports.rva)
         } else {
             Vec::new()
         };
         Ok(Self {
-            entry_point_rva,
-            image_base,
+            entry_point_rva: opt.entry_point_rva,
+            image_base: opt.image_base,
+            dirs: opt.dirs,
+            exports: parse_exports(data, &sections, opt.dirs.exports),
+            pdata: parse_pdata(data, &sections, opt.dirs.exceptions),
+            tls: parse_tls(data, &sections, opt.dirs.tls),
+            load_config: parse_load_config(data, &sections, opt.dirs.load_config),
+            delay_imports: parse_delay_imports(data, &sections, opt.dirs.delay_imports),
             sections,
             imports,
         })
@@ -90,7 +111,7 @@ fn parse_dos_header(data: &[u8]) -> Result<usize, ParseError> {
     Ok(pe_off)
 }
 
-fn parse_coff_header(data: &[u8], pe_off: usize) -> Result<(u16, u16, usize), ParseError> {
+fn parse_coff_header(data: &[u8], pe_off: usize) -> Result<CoffHeader, ParseError> {
     let coff_off = pe_off + 4;
     let slice = slice_at(data, coff_off, 20)?;
     if read_u16(slice, 0)? != MACHINE_AMD64 {
@@ -98,31 +119,27 @@ fn parse_coff_header(data: &[u8], pe_off: usize) -> Result<(u16, u16, usize), Pa
             expected: "AMD64 (0x8664)",
         });
     }
-    let num_sections = read_u16(slice, 2)?;
-    let opt_size = read_u16(slice, 16)?;
-    Ok((num_sections, opt_size, coff_off + 20))
+    Ok(CoffHeader {
+        num_sections: read_u16(slice, 2)?,
+        opt_size: read_u16(slice, 16)?,
+        opt_off: coff_off + 20,
+    })
 }
 
 fn parse_optional_header(
     data: &[u8],
     opt_off: usize,
     opt_size: u16,
-) -> Result<(u32, u64, u32), ParseError> {
+) -> Result<OptionalHeader, ParseError> {
     let slice = slice_at(data, opt_off, usize::from(opt_size))?;
     if read_u16(slice, 0)? != PE32_PLUS_MAGIC {
-        return Err(ParseError::BadMagic {
-            expected: "PE32+ (0x020B)",
-        });
+        return Err(ParseError::BadMagic { expected: "PE32+ (0x020B)" });
     }
-    let entry_rva = read_u32(slice, 16)?;
-    let image_base = read_u64(slice, 24)?;
-    let num_dirs = read_u32(slice, 108).unwrap_or(0);
-    let import_rva = if num_dirs >= 2 && slice.len() >= 124 {
-        read_u32(slice, 120).unwrap_or(0)
-    } else {
-        0
-    };
-    Ok((entry_rva, image_base, import_rva))
+    Ok(OptionalHeader {
+        entry_point_rva: read_u32(slice, 16)?,
+        image_base: read_u64(slice, 24)?,
+        dirs: parse_data_directories(slice),
+    })
 }
 
 fn parse_sections(data: &[u8], start: usize, count: u16) -> Result<Vec<PeSection>, ParseError> {
@@ -137,6 +154,7 @@ fn parse_sections(data: &[u8], start: usize, count: u16) -> Result<Vec<PeSection
             virtual_address: read_u32(s, 12)?,
             raw_size: read_u32(s, 16)?,
             raw_offset: read_u32(s, 20)?,
+            characteristics: read_u32(s, 36)?,
         });
     }
     Ok(sections)
@@ -188,21 +206,4 @@ fn parse_thunk_list(data: &[u8], sections: &[PeSection], thunk_rva: u32) -> Vec<
         off = off.saturating_add(8);
     }
     syms
-}
-
-fn rva_to_file_offset(sections: &[PeSection], rva: u32) -> Option<usize> {
-    for sec in sections {
-        let rel = rva.checked_sub(sec.virtual_address)?;
-        if rel < sec.raw_size {
-            return usize::try_from(sec.raw_offset.checked_add(rel)?).ok();
-        }
-    }
-    None
-}
-
-fn read_cstr_rva(data: &[u8], sections: &[PeSection], rva: u32) -> Option<String> {
-    let start = rva_to_file_offset(sections, rva)?;
-    let tail = data.get(start..)?;
-    let len = tail.iter().position(|&b| b == 0).unwrap_or(tail.len());
-    Some(String::from_utf8_lossy(&tail[..len]).into_owned())
 }
