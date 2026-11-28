@@ -1,0 +1,2 @@
+{"frame":0,"shader":"ref-rgb-gradient","dims":[128,128],"blake3":"49d31061f3e5c3bfe2182e43676977cdf7b39675b8415328228488ae8e2641d6","non_black":3040,"png":"target/screenshots/snapshot/frame_0000_ref-rgb-gradient.png"}
+{"frame":1,"shader":"ref-gfx10-exp","dims":[128,128],"blake3":"5a1c2306a8331c1b6098a01c4883672ca51d0fa65dd5aa7e9ac667ce46fe3426","non_black":3040,"png":"target/screenshots/snapshot/frame_0001_ref-gfx10-exp.png"}

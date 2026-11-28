@@ -7,6 +7,7 @@ mod compile_corpus;
 mod corpus;
 mod decode_corpus;
 mod gfx_demo;
+mod launch;
 mod pe_inspect;
 mod snapshot;
 
@@ -32,6 +33,7 @@ fn main() -> ExitCode {
         Some("window") => run_window(),
         Some("window-gfx10") => gfx_demo::run_gfx10_window(),
         Some("snapshot") => snapshot::run_snapshot(target),
+        Some("launch") => launch::run_launch(target),
         Some(other) => dispatch_path_cmd(other, target),
         None => {
             print_usage();
@@ -133,6 +135,7 @@ fn print_usage() {
     eprintln!("  clean-port window");
     eprintln!("  clean-port window-gfx10");
     eprintln!("  clean-port snapshot [optional-path-to-sgd5-archive]");
+    eprintln!("  clean-port launch <path-to-pe64-exe>");
     eprintln!("  clean-port inspect-pe <path-to-pe64-exe>");
     eprintln!("  clean-port map-pe <path-to-pe64-exe>");
     eprintln!("  clean-port inspect-corpus <path-to-sgd5-archive>");
