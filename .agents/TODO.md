@@ -66,8 +66,8 @@
 - [x] **RT-01:** Intercept `XboxBvhBuilder.dll` / `BuildRaytracingAccelerationStructure` and map `image_bvh*_intersect_ray` to `VK_KHR_ray_query`.
 - [x] **AUD-01:** Audio pipeline (`xapu.dll` / `XAudio2` / Opus & XMA decoding) → PipeWire/ALSA.
 - [x] **VID-01:** Video playback (`bink2*` / Media Foundation cutscenes).
-- [ ] **INP-01:** Wire [InputMapper](../crates/cp-hle/src/input.rs) into real `GameInput.dll` COM interfaces (adding D-pad, L3/R3, View, haptics).
-- [ ] **GDK-01:** Offline `xgameruntime.dll` / `libHttpClient.GDK.dll` user profile & save-game VFS.
+- [x] **INP-01:** Wire [InputMapper](../crates/cp-hle/src/input.rs) into real `GameInput.dll` COM interfaces (adding D-pad, L3/R3, View, haptics).
+- [x] **GDK-01:** Offline `xgameruntime.dll` / `libHttpClient.GDK.dll` user profile & save-game VFS.
 
 ---
 

@@ -17,6 +17,33 @@ pub const BTN_MENU: u32 = 1 << 4;
 pub const BTN_LB: u32 = 1 << 5;
 /// Xbox `GameInput` Right Bumper (`RB`) button bit (also `DualSense` R1).
 pub const BTN_RB: u32 = 1 << 6;
+/// Xbox `GameInput` View (Back/Share) button bit.
+pub const BTN_VIEW: u32 = 1 << 7;
+/// Xbox `GameInput` D-pad Up bit.
+pub const BTN_DPAD_UP: u32 = 1 << 8;
+/// Xbox `GameInput` D-pad Down bit.
+pub const BTN_DPAD_DOWN: u32 = 1 << 9;
+/// Xbox `GameInput` D-pad Left bit.
+pub const BTN_DPAD_LEFT: u32 = 1 << 10;
+/// Xbox `GameInput` D-pad Right bit.
+pub const BTN_DPAD_RIGHT: u32 = 1 << 11;
+/// Xbox `GameInput` Left Thumbstick click (`L3`).
+pub const BTN_L3: u32 = 1 << 12;
+/// Xbox `GameInput` Right Thumbstick click (`R3`).
+pub const BTN_R3: u32 = 1 << 13;
+
+/// Xbox `GameInput` impulse-trigger and rumble haptic motor levels (`[0.0, 1.0]`).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct HapticState {
+    /// Low-frequency left grip motor.
+    pub left_motor: f32,
+    /// High-frequency right grip motor.
+    pub right_motor: f32,
+    /// Left impulse trigger motor.
+    pub left_trigger: f32,
+    /// Right impulse trigger motor.
+    pub right_trigger: f32,
+}
 
 const STICK_DEADZONE: f32 = 0.08;
 
@@ -82,6 +109,7 @@ pub struct InputMapper {
     mouse_dx: f32,
     mouse_dy: f32,
     dualsense: Option<DualSenseReport>,
+    haptics: HapticState,
 }
 
 impl InputMapper {
@@ -89,6 +117,22 @@ impl InputMapper {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Sets controller rumble and impulse-trigger motor intensities (clamped to `[0.0, 1.0]`).
+    pub fn set_haptics(&mut self, haptics: HapticState) {
+        self.haptics = HapticState {
+            left_motor: haptics.left_motor.clamp(0.0, 1.0),
+            right_motor: haptics.right_motor.clamp(0.0, 1.0),
+            left_trigger: haptics.left_trigger.clamp(0.0, 1.0),
+            right_trigger: haptics.right_trigger.clamp(0.0, 1.0),
+        };
+    }
+
+    /// Returns the current controller haptic motor intensities.
+    #[must_use]
+    pub const fn haptics(&self) -> HapticState {
+        self.haptics
     }
 
     /// Updates the pressed state of a host keyboard or mouse button.

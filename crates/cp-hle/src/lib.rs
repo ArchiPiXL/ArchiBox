@@ -6,6 +6,7 @@ mod cmdlist;
 mod d3d12;
 mod d3d12_iids;
 mod dstorage;
+mod gdk;
 mod imports;
 mod input;
 mod resolver;
@@ -27,9 +28,11 @@ pub use d3d12_iids::{
     S_OK, guid,
 };
 pub use dstorage::{DStorageCompression, DStorageQueue, DStorageRequest};
+pub use gdk::{XGameSaveStore, XUserProfile};
 pub use input::{
-    BTN_A, BTN_B, BTN_LB, BTN_MENU, BTN_RB, BTN_X, BTN_Y, DualSenseReport, GamepadState, HostKey,
-    InputMapper,
+    BTN_A, BTN_B, BTN_DPAD_DOWN, BTN_DPAD_LEFT, BTN_DPAD_RIGHT, BTN_DPAD_UP, BTN_L3, BTN_LB,
+    BTN_MENU, BTN_R3, BTN_RB, BTN_VIEW, BTN_X, BTN_Y, DualSenseReport, GamepadState, HapticState,
+    HostKey, InputMapper,
 };
 pub use resolver::{ImportRoute, classify_dll_route};
 pub use thunks::{THUNK_BASE_VA, ThunkEntry, ThunkTable};

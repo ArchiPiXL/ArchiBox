@@ -178,3 +178,12 @@ Read the ADRs below before proposing structural changes so settled decisions are
   - `M3.4` (`IR-06` / `IR-01`): Added real SSA `OpPhi` merge nodes (`StructuredStmt::IfPhi`) in `cp-ir::structured`, validated via `spirv-val --target-env vulkan1.3` and executed bit-exact on RTX 4090M in `phi_oracle_spec`.
 - **Gate:** `cargo test --workspace` PASS, `task e2e` PASS, `cargo clippy --workspace --all-targets` PASS (`0` warnings), `task check:io` PASS (`0` `unsafe` outside `crates/cp-io`).
 - **Recommended Next Pickup:** Proceed to **Milestone 4** (`FMT-01` AddrLib swizzle, `FMT-02` BCPack, `RT-01`, `AUD-01`, `VID-01`, `INP-01`, `GDK-01`) in [TODO.md](TODO.md).
+
+### 2026-11-28 — Milestone 4 Complete (`FMT-01`, `FMT-02`, `RT-01`, `AUD-01`, `VID-01`, `INP-01`, `GDK-01`)
+- **Completed:**
+  - `M4.1` (`76a8fba`, `FMT-01` / `FMT-02`): Added AMD GFX10 `AddrLib` `64KB_S`/`64KB_D`/`64KB_S_X`/`64KB_D_X` swizzle equations across `bpp = 1..16` (`cp-mem::addrlib`) and `BCPack` delta-residual 2-lane interleaved 12-bit rANS codec (`cp-mem::bcpack`), verified in `formats_spec`.
+  - `M4.2` (`816c5a4`, `RT-01`): Added pure zero-`unsafe` `XboxBvhBuilder` BLAS acceleration structure builder (`Aabb`, `Triangle`, `Blas::build`, `trace_closest`, `trace_any_hit`) in `cp-gpu::bvh`, verified in `bvh_rt_spec`.
+  - `M4.3` (`c063370`, `AUD-01` / `VID-01`): Added `AudioMixer`/`AudioVoice`/`XmaPacketHeader` (`cp-hle::audio`) and `Bink2Header` + BT.709 `yuv420_to_rgba8` (`cp-hle::video`), verified in `media_spec`.
+  - `M4.4` (`INP-01` / `GDK-01`): Added full `GameInput` button bitmask (D-pad, L3/R3, View) + clamped `HapticState` in `cp-hle::input`, and offline `XUserProfile` + persistent Linux `U:\saves\` `XGameSaveStore` in `cp-hle::gdk`, verified in `gdk_input_spec`.
+- **Gate:** `cargo test --workspace` PASS, `task e2e` PASS, `cargo clippy --workspace --all-targets` PASS (`0` warnings), `task check:io` PASS (`0` `unsafe` outside `crates/cp-io`).
+- **Recommended Next Pickup:** All 4 architecture milestones (`M1`–`M4`) are complete! Next focus: **DECISION-01** (live retail title bring-up) and **MUT-01..05** (100% mutation kill rate across remaining crates) in [TODO.md](TODO.md).
