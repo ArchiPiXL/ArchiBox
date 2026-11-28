@@ -150,3 +150,13 @@ Read the ADRs below before proposing structural changes so settled decisions are
   - Created [.agents/TODO.md](TODO.md) with the complete roadmap to a playable GTA 6 build.
 - **Gate:** `task verify` PASS (`110` files / `0` `garde-fou` violations, `0` clippy warnings, `check:io` PASS, live `task e2e` PASS).
 - **Recommended Next Pickup:** Start with `DECISION-01` & `IR-01` in [TODO.md](TODO.md).
+
+### 2026-11-28 — Milestone 1 Complete (`PE-01`, `PE-02`, `IO-01`, `HLE-01`..`HLE-04`)
+- **Completed:**
+  - `M1.1` (`f5aba12`, `PE-02`): Added PE64 Data Directory parsers (`cp_pe::pe_dirs`) for Exports (0), SEH `.pdata` (3), Base Relocs (5), TLS (9), Load Config / GS cookie (10), Delay-Load Imports (13); `PeSection` RWX permission flags (`cp_pe::section`); Data Directory 5 + `HIGHLOW` (`3`) & `DIR64` (`10`) relocation support in `cp_pe::mapper`.
+  - `M1.2` (`ce984c9`, `PE-01`): Added `cp_io::LiveImage` mapping real PE64 binaries into live OS `mmap` pages with relocation against the real OS base VA, live IAT patching, per-section W^X `mprotect` (`RX`/`R`/`RW`), and native x86-64 Win64 execution (`live_pe_spec`).
+  - `M1.3` (`faff832`, `IO-01`): Added userspace W^X `cp_io::ThunkTable` (39-byte Win64→SysV ABI stubs preserving `rdi`/`rsi` and 16-byte stack alignment), `Win64Teb`/`Win64Peb` + RAII `GsGuard` (`arch_prctl(ARCH_SET_GS)`), and AMD `clzero` (`0F 01 FC`) decoder + Linux `SIGILL` trap emulator (`io_abi_spec`).
+  - `M1.4` (`3562a1f`, `HLE-01`..`HLE-03`): Added real OS-backed `cp_io::VirtualHeap` (`mmap`/`munmap` for `XMem*`), `cp_hle::Win32Core` + `Win64Args` + `Win32State` (`GetLastError`/`SetLastError`, `TlsAlloc`/`TlsFree`/`TlsGetValue`/`TlsSetValue`, `QPC`, critical sections), and live end-to-end CPU test `live_hle_e2e_spec` where a mapped PE64 guest calls `xmem.dll!XMemAlloc` via its real IAT + userspace thunk, writes/reads real OS RAM, and frees via `XMemFree`.
+  - `M1.5` (`HLE-04`): Added case-insensitive Linux path resolution (`VirtualFs::resolve_case_insensitive`) and real `DirectStorage` batched disk-read + `flate2` (`None`/`Zlib`/`Deflate`) decompression queue (`cp_hle::DStorageQueue`, `dstorage_vfs_spec`).
+- **Gate:** `cargo test --workspace` PASS, `cargo clippy --workspace --all-targets` PASS (`0` warnings), `task e2e` PASS, `task check:io` PASS (`0` `unsafe` outside `crates/cp-io`), `0` `garde-fou` violations in all Milestone 1 files.
+- **Recommended Next Pickup:** Proceed to **Milestone 2** (`D3D-01` COM vtables, `VK-01` Vulkan 1.3+ graphics pipeline) or **IR-01** (`task compile` semantic burn-down) in [TODO.md](TODO.md).

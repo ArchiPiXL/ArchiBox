@@ -12,13 +12,13 @@
 | `cp-core` | Zero-panic LE binary readers, `ParseError`, BLAKE3 hashing | **100.0%** | Verified via `task mutate` |
 | `cp-config` | Hardware profiles & 4K `UpscalerPreset` matrix | **100.0%** | Wired into `RuntimeConfig` |
 | `cp-cache` | BLAKE3 sharded SPIR-V cache + fingerprinted `BadCache` | **100.0%** | Thread-safe `.tmp` + magic validation |
-| `cp-io` | Isolated `unsafe` OS/ABI boundary (`IoToken`, W^X `ExecPage`, Win64 call) | **100.0%** | Live x86-64 Win64 execution verified |
+| `cp-io` | Isolated `unsafe` OS/ABI boundary (`IoToken`, W^X `ExecPage`, `LiveImage`, `ThunkTable`, `Win64Teb`/`GsGuard`, `clzero` `SIGILL`, `VirtualHeap`) | **100.0%** | Live x86-64 PE64 + IAT-thunk + `XMemAlloc` OS execution verified |
 | `cp-mem` | 64 KiB `PageTracker` coalescer & `FrameTimeStats` | **100.0%** | Dead `journal`/`budget`/`VramSnapshot` pruned |
 | `cp-patches` | Atomic, byte-verified, overlap-checked patch registry | **100.0%** | Verified via `task mutate` |
-| `cp-hle` | `VirtualFs`, non-null `XMemArena`, `ThinCommandList`, `ThunkTable`, `InputMapper`, `HostBridge` | **100.0%** | Stub HLE dispatchers; real Win64 ABI next (see `TODO.md`) |
+| `cp-hle` | Case-insensitive `VirtualFs`, `DStorageQueue`, `Win32Core`/`Win64Args`, `XMemArena`, `ThinCommandList`, `ThunkTable`, `InputMapper`, `HostBridge` | **100.0%** | Milestone 1 complete (`HLE-01`..`HLE-04`) |
 | `cp-spirv` | Zero-dep SPIR-V 1.6 emitter + `GLSL.std.450` + typed `StorageClass`/`Decoration`/`BuiltIn` | **100.0%** | Validated via `spirv-val vulkan1.3` |
 | `cp-gpu` | `GpuEngine` (`SpirvCache` + `BadCache` + `UploadPrelude`), `BootSession`, `FrameCapture`, PNG + E2E checksums | **100.0%** | Live RTX 4090M + IEEE CRC32/Adler-32 PNG tests |
-| `cp-pe` | `PE64` parser/mapper/IAT patcher + `SGD5`, `DXBC`, `DXIL`, `XDAT`, `FSSM`, `PS\0\x09` | **~97.5%+** | Added `fssm_xdat_spec` & `pe_edge_spec` |
+| `cp-pe` | `PE64` parser/Data Directories (`0/3/5/9/10/13`)/section perms/reloc mapper (`DIR64`+`HIGHLOW`) + `SGD5`, `DXBC`, `DXIL`, `XDAT`, `FSSM`, `PS\0\x09` | **~97.5%+** | Milestone 1 complete (`PE-02`) |
 | `cp-gfx10` | Zero-alloc (`Copy` 5-word) GFX10 encoding & CFG/far-jump decoder | **55.9%+** | Added `encoding_and_flow_spec` (re-measure next) |
 | `cp-ir` | Pure SSA IR, honest GFX10 lifter (no silent fallbacks), real `GLSL.std.450` ext ops, Wave32 pairing | **50.7%** | Semantic burn-down tracked in `TODO.md` |
 | `cp-vk-sys` | Safe Vulkan compute/triangle pass, `winit` swapchain + live `GameInput`/`p99` HUD | **19.4%** | GUI event loop; real Vulkan 1.3 renderer next |

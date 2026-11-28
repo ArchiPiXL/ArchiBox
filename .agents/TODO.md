@@ -24,7 +24,7 @@
 - [x] **HLE-01 (`cp-hle` + `cp-io`):** Wire real Win32 / Proton DLL resolution for the 57 Win32 DLLs (no more `NULL` IAT slots).
 - [x] **HLE-02 (`cp-hle`):** Replace `(lib, symbol, arg: u64)` stub ABI with real Win64 multi-arg / struct-pointer / COM-vtable marshaling.
 - [x] **HLE-03 (`cp-hle` + `cp-io`):** Real backing virtual memory + `free` for `XMemAlloc*` / `XMemFree*` / `XMemVirtualAlloc` / `XMemMapPhysicalPages*`.
-- [ ] **HLE-04 (`cp-hle`):** Case-insensitive Linux VFS, GDK/XVD/XVC container mounting, and real `DirectStorage` (`dstorage_xs.dll`) async I/O + decompression queue.
+- [x] **HLE-04 (`cp-hle`):** Case-insensitive Linux VFS, GDK/XVD/XVC container mounting, and real `DirectStorage` (`dstorage_xs.dll`) async I/O + decompression queue.
 
 ---
 
