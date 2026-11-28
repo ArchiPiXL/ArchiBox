@@ -6,20 +6,21 @@
 pub mod graphics;
 mod graphics_io;
 pub mod input_bridge;
+mod pipeline_cache;
 mod render;
 mod swapchain;
 pub mod window;
 
 pub use graphics::{GraphicsPassSpec, MrtFrame, SampledTexture2D, SceneUniform, SceneVertex};
+pub use pipeline_cache::PipelineCacheStats;
 
 use core::fmt;
-use std::borrow::Cow;
+use pipeline_cache::VkPipelineCache;
 use std::sync::{Mutex, mpsc};
 use wgpu::{
     Backends, BindGroupDescriptor, BindGroupEntry, BufferDescriptor, BufferUsages,
-    CommandEncoderDescriptor, ComputePassDescriptor, ComputePipelineDescriptor, DeviceDescriptor,
-    Instance, InstanceDescriptor, MapMode, PipelineCompilationOptions, PowerPreference,
-    RequestAdapterOptions, ShaderModuleDescriptor, ShaderSource,
+    CommandEncoderDescriptor, ComputePassDescriptor, DeviceDescriptor, Instance,
+    InstanceDescriptor, MapMode, PowerPreference, RequestAdapterOptions,
 };
 
 /// Hardware Vulkan 1.3+ capabilities queried from the selected adapter.
@@ -78,6 +79,7 @@ pub struct ComputeDevice {
     device: wgpu::Device,
     queue: wgpu::Queue,
     info: DeviceInfo,
+    pipeline_cache: VkPipelineCache,
 }
 
 static VK_INIT_LOCK: Mutex<()> = Mutex::new(());
@@ -123,6 +125,7 @@ impl ComputeDevice {
             device,
             queue,
             info,
+            pipeline_cache: VkPipelineCache::new(),
         })
     }
 
@@ -130,6 +133,12 @@ impl ComputeDevice {
     #[must_use]
     pub const fn info(&self) -> &DeviceInfo {
         &self.info
+    }
+
+    /// Returns persistent Vulkan pipeline cache hit/miss statistics (`VK-02`).
+    #[must_use]
+    pub fn pipeline_cache_stats(&self) -> PipelineCacheStats {
+        self.pipeline_cache.stats()
     }
 
     /// Executes a SPIR-V 1.6 compute shader against a single `u32` storage
@@ -143,6 +152,22 @@ impl ComputeDevice {
         input: &[u32],
         groups_x: u32,
     ) -> Result<Vec<u32>, VkError> {
+        self.dispatch_batch_u32(&[(spirv, groups_x)], input)
+    }
+
+    /// Encodes a batch of `(spirv, groups_x)` compute dispatches into a single Vulkan
+    /// command encoder and submission, reusing cached pipelines with one readback stall (`VK-02`).
+    ///
+    /// # Errors
+    /// Returns [`VkError`] if buffer creation or GPU readback fails.
+    pub fn dispatch_batch_u32(
+        &self,
+        dispatches: &[(&[u32], u32)],
+        input: &[u32],
+    ) -> Result<Vec<u32>, VkError> {
+        if dispatches.is_empty() {
+            return Ok(input.to_vec());
+        }
         let byte_len = u64::try_from(input.len().saturating_mul(4))
             .map_err(|_| VkError::new("buffer size overflow"))?
             .max(4);
@@ -157,7 +182,7 @@ impl ComputeDevice {
             storage: &storage,
             staging: &staging,
         };
-        self.submit_compute(spirv, buffers, groups_x);
+        self.submit_compute_batch(dispatches, buffers);
         self.read_staging(&staging, input.len())
     }
 
@@ -196,33 +221,20 @@ impl ComputeDevice {
         storage
     }
 
-    fn submit_compute(&self, spirv: &[u32], buffers: ComputeBuffers<'_>, groups_x: u32) {
-        let module = self.device.create_shader_module(ShaderModuleDescriptor {
-            label: Some("cp-spirv"),
-            source: ShaderSource::SpirV(Cow::Borrowed(spirv)),
-        });
-        let pipeline = self
-            .device
-            .create_compute_pipeline(&ComputePipelineDescriptor {
-                label: Some("cp-compute"),
-                layout: None,
-                module: &module,
-                entry_point: Some("main"),
-                compilation_options: PipelineCompilationOptions::default(),
-                cache: None,
-            });
-        let bind_group = self.device.create_bind_group(&BindGroupDescriptor {
-            label: Some("cp-bg"),
-            layout: &pipeline.get_bind_group_layout(0),
-            entries: &[BindGroupEntry {
-                binding: 0,
-                resource: buffers.storage.as_entire_binding(),
-            }],
-        });
+    fn submit_compute_batch(&self, dispatches: &[(&[u32], u32)], buffers: ComputeBuffers<'_>) {
         let mut encoder = self
             .device
             .create_command_encoder(&CommandEncoderDescriptor::default());
-        {
+        for &(spirv, groups_x) in dispatches {
+            let pipeline = self.pipeline_cache.get_or_create_compute(&self.device, spirv);
+            let bind_group = self.device.create_bind_group(&BindGroupDescriptor {
+                label: Some("cp-bg"),
+                layout: &pipeline.get_bind_group_layout(0),
+                entries: &[BindGroupEntry {
+                    binding: 0,
+                    resource: buffers.storage.as_entire_binding(),
+                }],
+            });
             let mut pass = encoder.begin_compute_pass(&ComputePassDescriptor::default());
             pass.set_pipeline(&pipeline);
             pass.set_bind_group(0, &bind_group, &[]);

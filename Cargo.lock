@@ -397,6 +397,7 @@ dependencies = [
 name = "cp-io"
 version = "0.1.0"
 dependencies = [
+ "cp-hle",
  "cp-pe",
 ]
 
@@ -433,6 +434,7 @@ version = "0.1.0"
 name = "cp-vk-sys"
 version = "0.1.0"
 dependencies = [
+ "blake3",
  "cp-hle",
  "cp-ir",
  "cp-mem",

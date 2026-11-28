@@ -10,7 +10,7 @@ use cp_cache::{BadCache, CacheKey, SpirvCache};
 use cp_config::{RuntimeConfig, WaveStrategy};
 use cp_hle::GpuCmd;
 use cp_ir::{IrOp, IrProgram, emit_spirv, pair_wave64_for_wave32};
-use cp_vk_sys::{ComputeDevice, VkError};
+use cp_vk_sys::{ComputeDevice, PipelineCacheStats, VkError};
 use prelude::UploadPrelude;
 use std::collections::BTreeMap;
 
@@ -67,14 +67,21 @@ impl GpuEngine {
         self.pipelines.insert(pipeline_id, program);
     }
 
-    /// Executes a sequence of HLE [`GpuCmd`]s against an initial `u32` storage buffer.
+    /// Returns persistent Vulkan pipeline cache hit/miss telemetry (`VK-02`).
+    #[must_use]
+    pub fn pipeline_cache_stats(&self) -> PipelineCacheStats {
+        self.device.pipeline_cache_stats()
+    }
+
+    /// Executes a sequence of HLE [`GpuCmd`]s against an initial `u32` storage buffer,
+    /// batching all dispatches into a single Vulkan submission (`VK-02`).
     ///
     /// # Errors
     /// Returns [`VkError`] if no pipeline is bound, a shader is blacklisted, or Vulkan fails.
     pub fn execute_compute(&self, cmds: &[GpuCmd], ssbo: &[u32]) -> Result<ExecResult, VkError> {
         let mut bound: Option<u64> = None;
-        let mut current = ssbo.to_vec();
         let mut any_hit = false;
+        let mut batch: Vec<(Vec<u32>, u32)> = Vec::new();
 
         for cmd in cmds {
             match *cmd {
@@ -85,7 +92,7 @@ impl GpuEngine {
                     })?;
                     let (spirv, hit) = self.compile_or_load(id)?;
                     any_hit |= hit;
-                    current = self.device.dispatch_u32(&spirv, &current, gx)?;
+                    batch.push((spirv, gx));
                 }
                 GpuCmd::DispatchMesh(_)
                 | GpuCmd::DrawInstanced(_, _)
@@ -93,8 +100,10 @@ impl GpuEngine {
                 | GpuCmd::IndirectBarrier => {}
             }
         }
+        let refs: Vec<(&[u32], u32)> = batch.iter().map(|(s, gx)| (s.as_slice(), *gx)).collect();
+        let output = self.device.dispatch_batch_u32(&refs, ssbo)?;
         Ok(ExecResult {
-            output: current,
+            output,
             cache_hit: any_hit,
         })
     }

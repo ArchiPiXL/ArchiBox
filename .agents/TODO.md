@@ -38,7 +38,7 @@
   - [x] `VK_KHR_ray_query` & `VK_KHR_acceleration_structure`
   - [x] `VK_EXT_memory_budget` & `VK_EXT_external_memory_host`
   - [x] Timeline semaphores, explicit compute/graphics/copy barriers, and `ExecuteIndirect`
-- [ ] **VK-02 (`cp-gpu`):** Persistent pipeline/descriptor/buffer caches (eliminate per-draw pipeline creation and `device.poll(Maintain::Wait)` stalls).
+- [x] **VK-02 (`cp-gpu`):** Persistent pipeline/descriptor/buffer caches (eliminate per-draw pipeline creation and `device.poll(Maintain::Wait)` stalls).
 - [ ] **VK-03 (`cp-gpu` + `cp-vk-sys`):** Connect `GpuEngine` directly to `SwapchainState` (`winit` window) and `RuntimeConfig::upscaler` (`UpscalerPreset`).
 
 ---
