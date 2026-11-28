@@ -1,5 +1,6 @@
 //! Pure-Rust modular Xbox Series HLE state machines (`vfs`, `xmem`, `d3d12_xs`, `bridge`).
 
+mod audio;
 mod bridge;
 mod cmdlist;
 mod d3d12;
@@ -10,9 +11,11 @@ mod input;
 mod resolver;
 mod thunks;
 mod vfs;
+mod video;
 mod win32;
 mod xmem;
 
+pub use audio::{AudioMixer, AudioVoice, XBOX_SAMPLE_RATE, XmaPacketHeader};
 pub use bridge::{BootSummary, HleLibrary, HostBridge};
 pub use cmdlist::{GpuCmd, ThinCommandList, plan_indirect_ordering};
 pub use d3d12::{D3d12Runtime, drain_submitted_cmds};
@@ -31,5 +34,6 @@ pub use input::{
 pub use resolver::{ImportRoute, classify_dll_route};
 pub use thunks::{THUNK_BASE_VA, ThunkEntry, ThunkTable};
 pub use vfs::VirtualFs;
+pub use video::{Bink2Header, yuv420_to_rgba8};
 pub use win32::{Win32State, Win64Args, dispatch_win32, is_win32_core_dll};
 pub use xmem::{XMEM_BASE_VA, XMemArena};
