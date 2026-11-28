@@ -4,11 +4,17 @@
 //! permitted to contain `unsafe` code. All other crates inherit `unsafe_code = "forbid"`
 //! from the workspace root and cannot bypass this boundary.
 
+mod clzero;
 mod exec;
 mod image;
+mod teb;
+mod trampoline;
 
+pub use clzero::{clzero_trap_count, decode_clzero_len, install_clzero_handler};
 pub use exec::{ExecPage, IoError};
 pub use image::LiveImage;
+pub use teb::{GsGuard, Win64Peb, Win64Teb};
+pub use trampoline::{ThunkTable, Win64DispatchFn};
 
 /// Unforgeable root capability token required to perform raw OS/ABI execution.
 ///
