@@ -5,8 +5,10 @@
 //! from the workspace root and cannot bypass this boundary.
 
 mod exec;
+mod image;
 
 pub use exec::{ExecPage, IoError};
+pub use image::LiveImage;
 
 /// Unforgeable root capability token required to perform raw OS/ABI execution.
 ///

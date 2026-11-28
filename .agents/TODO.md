@@ -14,7 +14,7 @@
 
 ## Milestone 1: Boot & Execute Retail x86-64 PE64 Guest Code (`cp-io`, `cp-pe`, `cp-hle`)
 
-- [ ] **PE-01 (`cp-io` + `cp-pe`):** Map PE64 sections into real OS virtual memory (`mmap` + per-section W^X `Characteristics`: `RX` for `.text`, `R` for `.rdata`, `RW` for `.data`/`.bss`).
+- [x] **PE-01 (`cp-io` + `cp-pe`):** Map PE64 sections into real OS virtual memory (`mmap` + per-section W^X `Characteristics`: `RX` for `.text`, `R` for `.rdata`, `RW` for `.data`/`.bss`).
 - [x] **PE-02 (`cp-pe`):** Parse & honor missing PE64 Data Directories:
   - [x] **TLS (`dir 9`)**: `.tls` template init, `_tls_index`, and `AddressOfCallBacks`.
   - [x] **SEH / `.pdata` (`dir 3`)**: x86-64 unwind tables & exception handling.

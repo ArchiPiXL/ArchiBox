@@ -4,15 +4,18 @@ use crate::IoToken;
 use core::ffi::c_void;
 use core::fmt;
 
-const PAGE_SIZE: usize = 4096;
-const PROT_RW: i32 = 0x3;
-const PROT_RX: i32 = 0x5;
-const MAP_PRIV_ANON: i32 = 0x22;
-const ANON_FD: i32 = 0xFFFF_FFFF_u32.cast_signed();
-const MAP_FAILED: *mut c_void = usize::MAX as *mut c_void;
+pub(crate) const PAGE_SIZE: usize = 4096;
+pub(crate) const PROT_NONE: i32 = 0x0;
+pub(crate) const PROT_READ: i32 = 0x1;
+pub(crate) const PROT_RW: i32 = 0x3;
+pub(crate) const PROT_RX: i32 = 0x5;
+pub(crate) const PROT_RWX: i32 = 0x7;
+pub(crate) const MAP_PRIV_ANON: i32 = 0x22;
+pub(crate) const ANON_FD: i32 = 0xFFFF_FFFF_u32.cast_signed();
+pub(crate) const MAP_FAILED: *mut c_void = usize::MAX as *mut c_void;
 
 unsafe extern "C" {
-    fn mmap(
+    pub(crate) fn mmap(
         addr: *mut c_void,
         length: usize,
         prot: i32,
@@ -20,8 +23,8 @@ unsafe extern "C" {
         fd: i32,
         offset: isize,
     ) -> *mut c_void;
-    fn mprotect(addr: *mut c_void, length: usize, prot: i32) -> i32;
-    fn munmap(addr: *mut c_void, length: usize) -> i32;
+    pub(crate) fn mprotect(addr: *mut c_void, length: usize, prot: i32) -> i32;
+    pub(crate) fn munmap(addr: *mut c_void, length: usize) -> i32;
 }
 
 /// Errors returned by the `cp-io` OS execution boundary.
@@ -33,8 +36,12 @@ pub enum IoError {
     SizeOverflow,
     /// OS `mmap` call failed.
     MmapFailed,
-    /// OS `mprotect` transition to `PROT_READ | PROT_EXEC` failed.
+    /// OS `mprotect` transition to target permissions failed.
     MprotectFailed,
+    /// PE64 image could not be mapped into virtual memory.
+    InvalidImage,
+    /// Requested RVA or offset is out of bounds for the mapped image.
+    OutOfBounds,
 }
 
 impl fmt::Display for IoError {
@@ -43,7 +50,9 @@ impl fmt::Display for IoError {
             Self::EmptyCode => f.write_str("cannot map empty machine-code buffer"),
             Self::SizeOverflow => f.write_str("executable page size overflow"),
             Self::MmapFailed => f.write_str("OS mmap(RW) failed"),
-            Self::MprotectFailed => f.write_str("OS mprotect(RX) failed"),
+            Self::MprotectFailed => f.write_str("OS mprotect failed"),
+            Self::InvalidImage => f.write_str("PE64 image layout is invalid"),
+            Self::OutOfBounds => f.write_str("offset out of mapped image bounds"),
         }
     }
 }
