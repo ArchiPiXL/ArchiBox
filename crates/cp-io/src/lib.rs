@@ -5,6 +5,7 @@
 //! from the workspace root and cannot bypass this boundary.
 
 mod clzero;
+mod com;
 mod exec;
 mod heap;
 mod image;
@@ -12,6 +13,7 @@ mod teb;
 mod trampoline;
 
 pub use clzero::{clzero_trap_count, decode_clzero_len, install_clzero_handler};
+pub use com::ComObject;
 pub use exec::{ExecPage, IoError};
 pub use heap::VirtualHeap;
 pub use image::LiveImage;

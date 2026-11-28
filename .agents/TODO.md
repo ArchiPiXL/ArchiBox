@@ -30,7 +30,7 @@
 
 ## Milestone 2: Real D3D12.X COM Runtime & Vulkan 1.3+ Backend (`cp-hle`, `cp-gpu`, `cp-vk-sys`)
 
-- [ ] **D3D-01 (`cp-hle` + `cp-io`):** Binary-compatible COM vtables for `ID3D12Device`, `ID3D12CommandQueue`, `ID3D12CommandAllocator`, `ID3D12GraphicsCommandList` (+ Xbox `X` extensions), `ID3D12Resource`, `ID3D12DescriptorHeap`, `ID3D12PipelineState`, `ID3D12RootSignature`, and `ID3D12Fence`.
+- [x] **D3D-01 (`cp-hle` + `cp-io`):** Binary-compatible COM vtables for `ID3D12Device`, `ID3D12CommandQueue`, `ID3D12CommandAllocator`, `ID3D12GraphicsCommandList` (+ Xbox `X` extensions), `ID3D12Resource`, `ID3D12DescriptorHeap`, `ID3D12PipelineState`, `ID3D12RootSignature`, and `ID3D12Fence`.
 - [ ] **VK-01 (`cp-vk-sys` / `cp-io`):** Upgrade GPU backend (raw Vulkan via `ash` isolated in `cp-io` if `wgpu` blocks required extensions) for:
   - [ ] Bindless descriptor indexing (`VK_EXT_descriptor_indexing`)
   - [ ] `VK_KHR_dynamic_rendering` + MRTs (up to 8 color targets) + depth/stencil + blend/rasterizer states

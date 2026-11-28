@@ -2,6 +2,8 @@
 
 mod bridge;
 mod cmdlist;
+mod d3d12;
+mod d3d12_iids;
 mod dstorage;
 mod imports;
 mod input;
@@ -13,6 +15,14 @@ mod xmem;
 
 pub use bridge::{BootSummary, HleLibrary, HostBridge};
 pub use cmdlist::{GpuCmd, ThinCommandList, plan_indirect_ordering};
+pub use d3d12::{D3d12Runtime, drain_submitted_cmds};
+pub use d3d12_iids::{
+    D3d12Interface, E_INVALIDARG, E_NOINTERFACE, E_NOTIMPL, E_POINTER, HResult,
+    IID_ID3D12_COMMAND_ALLOCATOR, IID_ID3D12_COMMAND_QUEUE, IID_ID3D12_DESCRIPTOR_HEAP,
+    IID_ID3D12_DEVICE, IID_ID3D12_FENCE, IID_ID3D12_GRAPHICS_COMMAND_LIST,
+    IID_ID3D12_PIPELINE_STATE, IID_ID3D12_RESOURCE, IID_ID3D12_ROOT_SIGNATURE, IID_IUNKNOWN, Iid,
+    S_OK, guid,
+};
 pub use dstorage::{DStorageCompression, DStorageQueue, DStorageRequest};
 pub use input::{
     BTN_A, BTN_B, BTN_LB, BTN_MENU, BTN_RB, BTN_X, BTN_Y, DualSenseReport, GamepadState, HostKey,
