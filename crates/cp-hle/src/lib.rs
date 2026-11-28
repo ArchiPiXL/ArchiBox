@@ -7,6 +7,7 @@ mod input;
 mod resolver;
 mod thunks;
 mod vfs;
+mod win32;
 mod xmem;
 
 pub use bridge::{BootSummary, HleLibrary, HostBridge};
@@ -18,4 +19,5 @@ pub use input::{
 pub use resolver::{ImportRoute, classify_dll_route};
 pub use thunks::{THUNK_BASE_VA, ThunkEntry, ThunkTable};
 pub use vfs::VirtualFs;
+pub use win32::{Win32State, Win64Args, dispatch_win32, is_win32_core_dll};
 pub use xmem::{XMEM_BASE_VA, XMemArena};

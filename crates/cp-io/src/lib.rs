@@ -6,12 +6,14 @@
 
 mod clzero;
 mod exec;
+mod heap;
 mod image;
 mod teb;
 mod trampoline;
 
 pub use clzero::{clzero_trap_count, decode_clzero_len, install_clzero_handler};
 pub use exec::{ExecPage, IoError};
+pub use heap::VirtualHeap;
 pub use image::LiveImage;
 pub use teb::{GsGuard, Win64Peb, Win64Teb};
 pub use trampoline::{ThunkTable, Win64DispatchFn};

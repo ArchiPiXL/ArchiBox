@@ -21,9 +21,9 @@
   - [x] **Base Relocations (`dir 5`)**: Read Data Directory 5 instead of hardcoded `".reloc"` section name; support `HIGHLOW` alongside `DIR64`.
   - [x] **Exports / Forwarded Exports (`dir 0`)**, **Delay-Load Imports (`dir 13`)**, **Load Config / GS Cookie (`dir 10`)**.
 - [x] **IO-01 (`cp-io`):** Win64 `TEB`/`PEB` setup (`arch_prctl(ARCH_SET_GS)`), userspace `extern "win64"` ABI thunk trampolines (replacing kernel-space `0xFFFF_8000_...` VAs), and `SIGILL` trap emulation for AMD-only `clzero` on Intel hosts.
-- [ ] **HLE-01 (`cp-hle` + `cp-io`):** Wire real Win32 / Proton DLL resolution for the 57 Win32 DLLs (no more `NULL` IAT slots).
-- [ ] **HLE-02 (`cp-hle`):** Replace `(lib, symbol, arg: u64)` stub ABI with real Win64 multi-arg / struct-pointer / COM-vtable marshaling.
-- [ ] **HLE-03 (`cp-hle` + `cp-io`):** Real backing virtual memory + `free` for `XMemAlloc*` / `XMemFree*` / `XMemVirtualAlloc` / `XMemMapPhysicalPages*`.
+- [x] **HLE-01 (`cp-hle` + `cp-io`):** Wire real Win32 / Proton DLL resolution for the 57 Win32 DLLs (no more `NULL` IAT slots).
+- [x] **HLE-02 (`cp-hle`):** Replace `(lib, symbol, arg: u64)` stub ABI with real Win64 multi-arg / struct-pointer / COM-vtable marshaling.
+- [x] **HLE-03 (`cp-hle` + `cp-io`):** Real backing virtual memory + `free` for `XMemAlloc*` / `XMemFree*` / `XMemVirtualAlloc` / `XMemMapPhysicalPages*`.
 - [ ] **HLE-04 (`cp-hle`):** Case-insensitive Linux VFS, GDK/XVD/XVC container mounting, and real `DirectStorage` (`dstorage_xs.dll`) async I/O + decompression queue.
 
 ---

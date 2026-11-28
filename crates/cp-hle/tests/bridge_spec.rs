@@ -113,19 +113,19 @@ fn classifies_hle_proton_and_missing_dll_routes() {
     );
     assert_eq!(
         classify_dll_route("api-ms-win-core-heap-l1-1-0.dll"),
-        ImportRoute::ProtonWin32
+        ImportRoute::Hle(HleLibrary::Win32Core)
     );
     assert_eq!(
         classify_dll_route("ext-ms-win-ntuser-window-l1-1-0.dll"),
-        ImportRoute::ProtonWin32
+        ImportRoute::Hle(HleLibrary::Win32Core)
     );
     assert_eq!(
         classify_dll_route("vcruntime140.dll"),
-        ImportRoute::ProtonWin32
+        ImportRoute::Hle(HleLibrary::Win32Core)
     );
     assert_eq!(
         classify_dll_route("msvcp140.dll"),
-        ImportRoute::ProtonWin32
+        ImportRoute::Hle(HleLibrary::Win32Core)
     );
     assert_eq!(
         classify_dll_route("xaudio2_9.dll"),
@@ -159,12 +159,14 @@ fn thunk_table_binds_and_invokes_hle_imports_in_o1() -> Result<(), String> {
     let va_alloc = table.bind("xmem.dll", "XMemAlloc");
     let va_dev = table.bind("d3d12_xs.dll", "D3D12XboxCreateDevice");
     let va_xg = table.bind("xg_xs.dll", "XGSuggestSwizzleMode");
-    let va_skip = table.bind("kernel32.dll", "CreateFileW");
+    let va_win32 = table.bind("kernel32.dll", "GetLastError");
+    let va_skip = table.bind("unknown_vendor.dll", "MissingFn");
     assert_eq!(va_alloc, THUNK_BASE_VA);
     assert_eq!(va_dev, THUNK_BASE_VA + 16);
     assert_eq!(va_xg, THUNK_BASE_VA + 32);
+    assert_eq!(va_win32, THUNK_BASE_VA + 48);
     assert_eq!(va_skip, 0);
-    assert_eq!(table.entries().len(), 3);
+    assert_eq!(table.entries().len(), 4);
     assert_eq!(
         table.lookup(va_alloc),
         Some(&ThunkEntry {

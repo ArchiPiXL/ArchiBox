@@ -4,6 +4,7 @@
 //! into pure state machines so a Proton/Linux PE loader shim stays cleanly isolated.
 
 use crate::imports::{dispatch_d3d12_xs, dispatch_runtime, dispatch_xg_xs, dispatch_xmem};
+use crate::win32::{Win32State, Win64Args, dispatch_win32, is_win32_core_dll};
 use crate::{GpuCmd, ThinCommandList, ThunkTable, VirtualFs, XMemArena};
 use cp_patches::{PatchError, PatchRegistry};
 use std::path::PathBuf;
@@ -31,6 +32,8 @@ pub enum HleLibrary {
     Upscaler,
     /// Console platform & video codec extensions (`chad.dll`, `XCRDAPI.dll`, `bink2*`).
     PlatformExt,
+    /// Core Win32 / Wine runtime DLLs (`kernel32`, `ntdll`, `api-ms-win-*`).
+    Win32Core,
 }
 
 const HLE_DLL_MAP: &[(&str, HleLibrary)] = &[
@@ -61,6 +64,9 @@ impl HleLibrary {
         if stem.starts_with("bink2") {
             return Some(Self::PlatformExt);
         }
+        if is_win32_core_dll(stem) {
+            return Some(Self::Win32Core);
+        }
         HLE_DLL_MAP
             .iter()
             .find_map(|&(key, lib)| (key == stem).then_some(lib))
@@ -83,6 +89,7 @@ pub struct HostBridge {
     arena: XMemArena,
     cmdlist: ThinCommandList,
     patches: PatchRegistry,
+    win32: Win32State,
     frame_index: u64,
 }
 
@@ -95,6 +102,7 @@ impl HostBridge {
             arena,
             cmdlist: ThinCommandList::new(),
             patches,
+            win32: Win32State::new(),
             frame_index: 0,
         }
     }
@@ -127,12 +135,33 @@ impl HostBridge {
         symbol: &str,
         arg: u64,
     ) -> Result<u64, String> {
+        self.dispatch_win64(
+            lib,
+            symbol,
+            Win64Args {
+                rcx: arg,
+                ..Win64Args::default()
+            },
+        )
+    }
+
+    /// Dispatches a Win64 multi-argument (`rcx, rdx, r8, r9`) guest import call into HLE.
+    ///
+    /// # Errors
+    /// Returns an error string if the symbol is unknown or an allocation fails.
+    pub fn dispatch_win64(
+        &mut self,
+        lib: HleLibrary,
+        symbol: &str,
+        args: Win64Args,
+    ) -> Result<u64, String> {
         match lib {
-            HleLibrary::XMem => dispatch_xmem(&mut self.arena, symbol, arg),
+            HleLibrary::XMem => dispatch_xmem(&mut self.arena, symbol, args.rcx),
             HleLibrary::D3d12Xs => {
-                dispatch_d3d12_xs(&mut self.cmdlist, &mut self.frame_index, symbol, arg)
+                dispatch_d3d12_xs(&mut self.cmdlist, &mut self.frame_index, symbol, args.rcx)
             }
-            HleLibrary::XgXs => dispatch_xg_xs(symbol, arg),
+            HleLibrary::XgXs => dispatch_xg_xs(symbol, args.rcx),
+            HleLibrary::Win32Core => dispatch_win32(&mut self.win32, symbol, args),
             other => dispatch_runtime(other, symbol),
         }
     }
