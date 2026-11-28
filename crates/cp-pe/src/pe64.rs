@@ -179,20 +179,22 @@ fn parse_thunk_list(data: &[u8], sections: &[PeSection], thunk_rva: u32) -> Vec<
         if (val & (1u64 << 63)) != 0 {
             syms.push(format!("#{}", val & 0xFFFF));
         } else if let Ok(hint_rva) = u32::try_from(val & 0x7FFF_FFFF)
-            && let Some(sym) = read_cstr_rva(data, sections, hint_rva + 2)
+            && let Some(sym) = read_cstr_rva(data, sections, hint_rva.saturating_add(2))
         {
             syms.push(sym);
+        } else {
+            syms.push(format!("<unresolved:{val:#x}>"));
         }
-        off += 8;
+        off = off.saturating_add(8);
     }
     syms
 }
 
 fn rva_to_file_offset(sections: &[PeSection], rva: u32) -> Option<usize> {
     for sec in sections {
-        let span = sec.virtual_size.max(sec.raw_size);
-        if rva >= sec.virtual_address && rva < sec.virtual_address.saturating_add(span) {
-            return usize::try_from(sec.raw_offset + (rva - sec.virtual_address)).ok();
+        let rel = rva.checked_sub(sec.virtual_address)?;
+        if rel < sec.raw_size {
+            return usize::try_from(sec.raw_offset.checked_add(rel)?).ok();
         }
     }
     None

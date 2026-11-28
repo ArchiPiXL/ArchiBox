@@ -7,12 +7,11 @@ members = [
     "crates/cp-gfx10",
     "crates/cp-spirv",
     "crates/cp-ir",
-    "crates/cp-bvh",
     "crates/cp-cache",
-    "crates/cp-formats",
     "crates/cp-mem",
     "crates/cp-patches",
     "crates/cp-hle",
+    "crates/cp-io",
     "crates/cp-gpu",
     "crates/cp-vk-sys",
     "crates/cp-cli",
@@ -41,6 +40,7 @@ cp-cache = { path = "crates/cp-cache" }
 cp-mem = { path = "crates/cp-mem" }
 cp-patches = { path = "crates/cp-patches" }
 cp-hle = { path = "crates/cp-hle" }
+cp-io = { path = "crates/cp-io" }
 cp-vk-sys = { path = "crates/cp-vk-sys" }
 
 [workspace.lints.rust]

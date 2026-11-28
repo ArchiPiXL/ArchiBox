@@ -1,11 +1,19 @@
 pre-commit:
-parallel: true
-commands:
-garde:
-run: garde check --staged --format agent
+  parallel: true
+  commands:
+    garde:
+      run: garde check --staged --format agent
+    clippy:
+      run: cargo clippy --workspace --all-targets
+    io-boundary:
+      run: bash -c '! grep -rn --include="*.rs" -E "^[[:space:]]*([^/].*)?\bunsafe[[:space:]]*(\{|fn|impl|extern|trait)" crates/ --exclude-dir=cp-io'
 
 pre-push:
-parallel: true
-commands:
-garde-full:
-run: garde check --no-cache
+  parallel: false
+  commands:
+    garde-full:
+      run: garde check --no-cache
+    e2e-checksums:
+      run: cargo test -p cp-gpu --test e2e_frame_checksum_spec
+    mutations:
+      run: mkdir -p target/mutants-tmp && TMPDIR=./target/mutants-tmp mise x cargo:cargo-mutants@26.2.0 -- systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 -- cargo mutants -p cp-core -p cp-config -p cp-cache -p cp-io -p cp-mem -p cp-patches -p cp-hle -p cp-spirv -j 2 --timeout 15 --output target/mutants-out

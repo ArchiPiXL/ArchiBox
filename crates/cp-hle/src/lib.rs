@@ -18,4 +18,4 @@ pub use input::{
 pub use resolver::{ImportRoute, classify_dll_route};
 pub use thunks::{THUNK_BASE_VA, ThunkEntry, ThunkTable};
 pub use vfs::VirtualFs;
-pub use xmem::XMemArena;
+pub use xmem::{XMEM_BASE_VA, XMemArena};

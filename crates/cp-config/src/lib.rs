@@ -3,10 +3,8 @@
 //! Replaces ad-hoc environment-variable sprawl with explicit, inspectable
 //! profiles tailored to the host GPU, CPU, OS, and memory limits.
 
-mod lighting;
 mod upscaler;
 
-pub use lighting::AmbientRtBand;
 pub use upscaler::{DisplayProfile, UpscalerPreset};
 
 /// Host GPU vendor class used to select optimal shader and Vulkan paths.
@@ -62,6 +60,8 @@ pub struct RuntimeConfig {
     pub wave_strategy: WaveStrategy,
     /// Ray-tracing execution backend.
     pub ray_tracing: RayTracingMode,
+    /// Active resolution/upscaler preset.
+    pub upscaler: UpscalerPreset,
     /// Enable cached `clzero` trap emulation for non-AMD (Intel) CPUs.
     pub emulate_clzero: bool,
     /// Enable declarative "porting, not emulating" renderer patches.
@@ -78,6 +78,7 @@ impl RuntimeConfig {
             gpu_vendor: GpuVendor::Nvidia,
             wave_strategy: WaveStrategy::PairedWave32,
             ray_tracing: RayTracingMode::HardwareRayQuery,
+            upscaler: UpscalerPreset::Quality,
             emulate_clzero: true,
             enable_port_patches: true,
             memory: MemoryBudget {
@@ -95,6 +96,7 @@ impl RuntimeConfig {
             gpu_vendor: GpuVendor::Amd,
             wave_strategy: WaveStrategy::NativeWave64,
             ray_tracing: RayTracingMode::SoftwareEmulated,
+            upscaler: UpscalerPreset::Balanced,
             emulate_clzero: false,
             enable_port_patches: true,
             memory: MemoryBudget {
@@ -108,16 +110,23 @@ impl RuntimeConfig {
 
 #[cfg(test)]
 mod tests {
-    use super::{GpuVendor, RayTracingMode, RuntimeConfig, WaveStrategy};
+    use super::{GpuVendor, RayTracingMode, RuntimeConfig, UpscalerPreset, WaveStrategy};
 
     #[test]
-    fn nvidia_ada_preset_matches_target_constraints() {
+    fn nvidia_ada_and_amd_rdna_presets_match_target_constraints() {
         let cfg = RuntimeConfig::linux_nvidia_ada_30g();
         assert_eq!(cfg.gpu_vendor, GpuVendor::Nvidia);
         assert_eq!(cfg.wave_strategy, WaveStrategy::PairedWave32);
         assert_eq!(cfg.ray_tracing, RayTracingMode::HardwareRayQuery);
+        assert_eq!(cfg.upscaler, UpscalerPreset::Quality);
         assert!(cfg.emulate_clzero);
         assert!(cfg.memory.max_host_ram_mib <= 24_576);
         assert!(cfg.memory.max_vram_mib <= 16_384);
+
+        let amd = RuntimeConfig::amd_rdna_native(16_384, 12_288);
+        assert_eq!(amd.gpu_vendor, GpuVendor::Amd);
+        assert_eq!(amd.wave_strategy, WaveStrategy::NativeWave64);
+        assert_eq!(amd.upscaler, UpscalerPreset::Balanced);
+        assert!(!amd.emulate_clzero);
     }
 }

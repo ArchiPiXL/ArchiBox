@@ -88,7 +88,7 @@ impl ScreenshotRecorder {
         let png_path = self
             .out_dir
             .join(format!("frame_{:04}_{}.png", req.frame_index, req.shader_tag));
-        let png_bytes = encode_rgba8_png(req.dims, &pixels);
+        let png_bytes = encode_rgba8_png(req.dims, &pixels).map_err(|message| VkError { message })?;
         fs::write(&png_path, png_bytes).map_err(|e| VkError {
             message: format!("write screenshot failed: {e}"),
         })?;
@@ -118,15 +118,30 @@ impl ScreenshotRecorder {
             file,
             "{{\"frame\":{},\"shader\":\"{}\",\"dims\":[{},{}],\"blake3\":\"{}\",\"non_black\":{},\"png\":\"{}\"}}",
             snap.frame_index,
-            snap.shader_tag,
+            escape_json(&snap.shader_tag),
             snap.dims[0],
             snap.dims[1],
             snap.blake3_hex,
             snap.non_black_pixels,
-            snap.png_path.display()
+            escape_json(&snap.png_path.display().to_string())
         )
         .map_err(|e| VkError {
             message: format!("write manifest failed: {e}"),
         })
     }
+}
+
+fn escape_json(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    for ch in raw.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c => out.push(c),
+        }
+    }
+    out
 }

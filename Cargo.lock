@@ -324,14 +324,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "cp-bvh"
-version = "0.1.0"
-dependencies = [
- "cp-ir",
- "cp-vk-sys",
-]
-
-[[package]]
 name = "cp-cache"
 version = "0.1.0"
 dependencies = [
@@ -342,15 +334,18 @@ dependencies = [
 name = "cp-cli"
 version = "0.1.0"
 dependencies = [
+ "cp-cache",
  "cp-config",
- "cp-core",
  "cp-gfx10",
+ "cp-gpu",
  "cp-hle",
+ "cp-io",
  "cp-ir",
  "cp-patches",
  "cp-pe",
  "cp-spirv",
  "cp-vk-sys",
+ "flate2",
  "rayon",
 ]
 
@@ -366,14 +361,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "cp-formats"
-version = "0.1.0"
-dependencies = [
- "cp-ir",
- "cp-vk-sys",
-]
-
-[[package]]
 name = "cp-gfx10"
 version = "0.1.0"
 dependencies = [
@@ -386,8 +373,10 @@ version = "0.1.0"
 dependencies = [
  "cp-cache",
  "cp-config",
+ "cp-core",
  "cp-gfx10",
  "cp-hle",
+ "cp-io",
  "cp-ir",
  "cp-patches",
  "cp-pe",
@@ -402,6 +391,10 @@ dependencies = [
  "cp-mem",
  "cp-patches",
 ]
+
+[[package]]
+name = "cp-io"
+version = "0.1.0"
 
 [[package]]
 name = "cp-ir"
@@ -436,7 +429,9 @@ version = "0.1.0"
 name = "cp-vk-sys"
 version = "0.1.0"
 dependencies = [
+ "cp-hle",
  "cp-ir",
+ "cp-mem",
  "pollster",
  "wgpu",
  "winit",

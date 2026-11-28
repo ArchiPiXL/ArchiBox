@@ -10,6 +10,8 @@ pub enum Capability {
     GroupNonUniform = 61,
     /// Subgroup ballot operations.
     GroupNonUniformBallot = 64,
+    /// Subgroup arbitrary lane shuffle operations.
+    GroupNonUniformShuffle = 65,
     /// `SPV_EXT_mesh_shader` capability (`MeshShadingEXT`).
     MeshShadingExt = 5283,
 }
@@ -34,6 +36,10 @@ pub enum ExecutionModel {
 pub enum Op {
     /// `OpExtension`
     Extension = 10,
+    /// `OpExtInstImport`
+    ExtInstImport = 11,
+    /// `OpExtInst`
+    ExtInst = 12,
     /// `OpMemoryModel`
     MemoryModel = 14,
     /// `OpEntryPoint`
@@ -86,6 +92,14 @@ pub enum Op {
     CompositeConstruct = 80,
     /// `OpCompositeExtract`
     CompositeExtract = 81,
+    /// `OpConvertFToU`
+    ConvertFToU = 109,
+    /// `OpConvertFToS`
+    ConvertFToS = 110,
+    /// `OpConvertSToF`
+    ConvertSToF = 111,
+    /// `OpConvertUToF`
+    ConvertUToF = 112,
     /// `OpBitcast`
     Bitcast = 124,
     /// `OpIAdd`
@@ -122,8 +136,12 @@ pub enum Op {
     BitwiseXor = 198,
     /// `OpBitwiseAnd`
     BitwiseAnd = 199,
+    /// `OpNot`
+    Not = 200,
     /// `OpAtomicCompareExchange` (`image_cmpswap` / lock-free CAS)
     AtomicCompareExchange = 230,
+    /// `OpGroupNonUniformShuffle`
+    GroupNonUniformShuffle = 345,
     /// `OpLoopMerge`
     LoopMerge = 246,
     /// `OpSelectionMerge`

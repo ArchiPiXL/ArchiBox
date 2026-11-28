@@ -1,14 +1,16 @@
 //! Pure `cp-ir` -> SPIR-V 1.6 lowering pass (with `GlobalInvocationId` & SSBO).
 
-use crate::lower_ext::emit_rdna2_ext;
+use crate::lower_ext::{emit_fround_even, emit_pack_half2x16, emit_perm_lane16, emit_sad_u8};
 use crate::lower_io::{BindingIds, declare_io};
 use crate::{IrOp, IrProgram, ValueId};
-use cp_spirv::{Capability, ExecutionModel, Id, ModuleBuilder, Op};
+use cp_spirv::{Capability, ExecutionModel, Id, ModuleBuilder, Op, emit_ext_inst_import};
 
 pub(crate) struct LowerCtx {
     pub(crate) module: ModuleBuilder,
+    pub(crate) glsl_ext: Id,
     pub(crate) bool_ty: Id,
     pub(crate) f32_ty: Id,
+    pub(crate) v2f32_ty: Id,
     pub(crate) u32_ty: Id,
     pub(crate) const_u32_zero: Id,
     bindings: Option<BindingIds>,
@@ -17,23 +19,33 @@ pub(crate) struct LowerCtx {
 
 impl LowerCtx {
     pub(crate) fn new_with_io(local_size: [u32; 3], needs_io: bool) -> Self {
+        Self::new_with_caps(local_size, needs_io, false)
+    }
+
+    pub(crate) fn new_with_caps(
+        local_size: [u32; 3],
+        needs_io: bool,
+        needs_shuffle: bool,
+    ) -> Self {
         let mut module = ModuleBuilder::new();
         module.capability(Capability::Shader);
+        if needs_shuffle {
+            module.capability(Capability::GroupNonUniform);
+            module.capability(Capability::GroupNonUniformShuffle);
+        }
+        let glsl_ext = emit_ext_inst_import(&mut module, "GLSL.std.450");
         module.memory_model_glsl450();
 
-        let void_ty = module.fresh_id();
-        let fn_ty = module.fresh_id();
-        let bool_ty = module.fresh_id();
-        let f32_ty = module.fresh_id();
-        let u32_ty = module.fresh_id();
-        let const_u32_zero = module.fresh_id();
-        let main_fn = module.fresh_id();
-        let entry_lbl = module.fresh_id();
+        let (void_ty, fn_ty, bool_ty) = (module.fresh_id(), module.fresh_id(), module.fresh_id());
+        let (f32_ty, v2f32_ty, u32_ty) = (module.fresh_id(), module.fresh_id(), module.fresh_id());
+        let (const_u32_zero, main_fn, entry_lbl) =
+            (module.fresh_id(), module.fresh_id(), module.fresh_id());
 
         module.emit_type(Op::TypeVoid, &[void_ty.0]);
         module.emit_type(Op::TypeFunction, &[fn_ty.0, void_ty.0]);
         module.emit_type(Op::TypeBool, &[bool_ty.0]);
         module.emit_type(Op::TypeFloat, &[f32_ty.0, 32]);
+        module.emit_type(Op::TypeVector, &[v2f32_ty.0, f32_ty.0, 2]);
         module.emit_type(Op::TypeInt, &[u32_ty.0, 32, 0]);
         module.emit_type(Op::Constant, &[u32_ty.0, const_u32_zero.0, 0]);
 
@@ -49,8 +61,10 @@ impl LowerCtx {
 
         Self {
             module,
+            glsl_ext,
             bool_ty,
             f32_ty,
+            v2f32_ty,
             u32_ty,
             const_u32_zero,
             bindings,
@@ -122,23 +136,49 @@ impl LowerCtx {
                 self.module.emit_code(Op::Return, &[]);
                 Id(0)
             }
-            other => self.emit_alu(other),
+            IrOp::Export { .. } => Id(0),
+            other => emit_float_or_int(self, other),
         };
         self.ids.push(id);
     }
+}
 
-    fn emit_alu(&mut self, ir_op: IrOp) -> Id {
-        match ir_op {
-            IrOp::FAdd(a, b) => self.emit_binop(self.f32_ty, Op::FAdd, a, b),
-            IrOp::FSub(a, b) => self.emit_binop(self.f32_ty, Op::FSub, a, b),
-            IrOp::FMul(a, b) => self.emit_binop(self.f32_ty, Op::FMul, a, b),
-            IrOp::FDiv(a, b) => self.emit_binop(self.f32_ty, Op::FDiv, a, b),
-            IrOp::FMin(a, b) => emit_fminmax(self, a, b, true),
-            IrOp::FMax(a, b) => emit_fminmax(self, a, b, false),
-            IrOp::FLe(a, b) => self.emit_binop(self.bool_ty, Op::FOrdLessThanEqual, a, b),
-            IrOp::SelectF32(c, t, f) => emit_select_f32(self, c, t, f),
-            other => emit_int_bits(self, other),
-        }
+fn emit_float_or_int(ctx: &mut LowerCtx, ir_op: IrOp) -> Id {
+    match ir_op {
+        IrOp::FAdd(a, b) => ctx.emit_binop(ctx.f32_ty, Op::FAdd, a, b),
+        IrOp::FSub(a, b) => ctx.emit_binop(ctx.f32_ty, Op::FSub, a, b),
+        IrOp::FMul(a, b) => ctx.emit_binop(ctx.f32_ty, Op::FMul, a, b),
+        IrOp::FDiv(a, b) => ctx.emit_binop(ctx.f32_ty, Op::FDiv, a, b),
+        IrOp::FMin(a, b) => emit_fminmax(ctx, a, b, true),
+        IrOp::FMax(a, b) => emit_fminmax(ctx, a, b, false),
+        IrOp::FLe(a, b) => ctx.emit_binop(ctx.bool_ty, Op::FOrdLessThanEqual, a, b),
+        IrOp::SelectF32(c, t, f) => emit_select_f32(ctx, c, t, f),
+        other => emit_int_or_ext(ctx, other),
+    }
+}
+
+fn emit_int_or_ext(ctx: &mut LowerCtx, ir_op: IrOp) -> Id {
+    match ir_op {
+        IrOp::IAdd(a, b) => ctx.emit_binop(ctx.u32_ty, Op::IAdd, a, b),
+        IrOp::ISub(a, b) => ctx.emit_binop(ctx.u32_ty, Op::ISub, a, b),
+        IrOp::IMul(a, b) => ctx.emit_binop(ctx.u32_ty, Op::IMul, a, b),
+        IrOp::Shl(a, b) => ctx.emit_binop(ctx.u32_ty, Op::ShiftLeftLogical, a, b),
+        IrOp::ShrU(a, b) => ctx.emit_binop(ctx.u32_ty, Op::ShiftRightLogical, a, b),
+        IrOp::ShrS(a, b) => ctx.emit_binop(ctx.u32_ty, Op::ShiftRightArithmetic, a, b),
+        IrOp::BitAnd(a, b) => ctx.emit_binop(ctx.u32_ty, Op::BitwiseAnd, a, b),
+        IrOp::BitOr(a, b) => ctx.emit_binop(ctx.u32_ty, Op::BitwiseOr, a, b),
+        IrOp::BitXor(a, b) => ctx.emit_binop(ctx.u32_ty, Op::BitwiseXor, a, b),
+        other => emit_ext_op(ctx, other),
+    }
+}
+
+fn emit_ext_op(ctx: &mut LowerCtx, ir_op: IrOp) -> Id {
+    match ir_op {
+        IrOp::FRoundEven(v) => emit_fround_even(ctx, v),
+        IrOp::PackHalf2x16(lo, hi) => emit_pack_half2x16(ctx, lo, hi),
+        IrOp::SadU8(a, b, acc) => emit_sad_u8(ctx, a, b, acc),
+        IrOp::PermLane16(val, sel) => emit_perm_lane16(ctx, val, sel),
+        _ => Id(0),
     }
 }
 
@@ -158,21 +198,6 @@ fn emit_select_f32(ctx: &mut LowerCtx, cond: ValueId, when_t: ValueId, when_f: V
     ctx.module
         .emit_code(Op::Select, &[ctx.f32_ty.0, res.0, c, t, f]);
     res
-}
-
-fn emit_int_bits(ctx: &mut LowerCtx, ir_op: IrOp) -> Id {
-    match ir_op {
-        IrOp::IAdd(a, b) => ctx.emit_binop(ctx.u32_ty, Op::IAdd, a, b),
-        IrOp::ISub(a, b) => ctx.emit_binop(ctx.u32_ty, Op::ISub, a, b),
-        IrOp::IMul(a, b) => ctx.emit_binop(ctx.u32_ty, Op::IMul, a, b),
-        IrOp::Shl(a, b) => ctx.emit_binop(ctx.u32_ty, Op::ShiftLeftLogical, a, b),
-        IrOp::ShrU(a, b) => ctx.emit_binop(ctx.u32_ty, Op::ShiftRightLogical, a, b),
-        IrOp::ShrS(a, b) => ctx.emit_binop(ctx.u32_ty, Op::ShiftRightArithmetic, a, b),
-        IrOp::BitAnd(a, b) => ctx.emit_binop(ctx.u32_ty, Op::BitwiseAnd, a, b),
-        IrOp::BitOr(a, b) => ctx.emit_binop(ctx.u32_ty, Op::BitwiseOr, a, b),
-        IrOp::BitXor(a, b) => ctx.emit_binop(ctx.u32_ty, Op::BitwiseXor, a, b),
-        other => emit_rdna2_ext(ctx, other),
-    }
 }
 
 fn emit_load_u32(ctx: &mut LowerCtx, idx: ValueId) -> Id {
@@ -200,7 +225,11 @@ pub fn emit_spirv(program: &IrProgram) -> Vec<u32> {
         .ops
         .iter()
         .any(|op| matches!(op, IrOp::LaneId | IrOp::LoadU32(_) | IrOp::StoreU32(_, _)));
-    let mut ctx = LowerCtx::new_with_io(program.local_size, needs_io);
+    let needs_shuffle = program
+        .ops
+        .iter()
+        .any(|op| matches!(op, IrOp::PermLane16(_, _)));
+    let mut ctx = LowerCtx::new_with_caps(program.local_size, needs_io, needs_shuffle);
     for &op in &program.ops {
         if op == IrOp::Return {
             ctx.emit_nop_slot();

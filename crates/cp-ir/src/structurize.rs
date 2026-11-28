@@ -55,7 +55,10 @@ fn build_dispatch(cfg: &ControlFlowGraph) -> Result<StructuredStmt, IrError> {
             Terminator::Branch {
                 taken, fallthrough, ..
             } => {
-                let cond = state.push(IrOp::ConstU32(1));
+                let cond = state
+                    .scc
+                    .or(state.vcc)
+                    .unwrap_or_else(|| state.push(IrOp::ConstU32(1)));
                 DispatchNext::Branch {
                     cond_nonzero: cond,
                     taken: u32::try_from(taken.0).unwrap_or(0),
@@ -101,6 +104,7 @@ impl Structurizer<'_> {
             let Some(block) = self.cfg.blocks.get(id.0) else {
                 break;
             };
+            let body_start = out.len();
             self.lift_block_body(block, out)?;
             cur = match block.terminator {
                 Terminator::Fallthrough(next) | Terminator::Jump(next) => Some(next),
@@ -114,6 +118,7 @@ impl Structurizer<'_> {
                         fallthrough,
                         stop,
                     },
+                    body_start,
                     out,
                 )?,
             };
@@ -124,13 +129,19 @@ impl Structurizer<'_> {
     fn emit_branch(
         &mut self,
         site: BranchSite,
+        body_start: usize,
         out: &mut Vec<StructuredStmt>,
     ) -> Result<Option<BlockId>, IrError> {
-        let cond = self.push_stmt(out, IrOp::ConstU32(1));
+        let cond = self
+            .state
+            .scc
+            .or(self.state.vcc)
+            .unwrap_or_else(|| self.push_stmt(out, IrOp::ConstU32(1)));
         if site.taken <= site.block {
+            let loop_body = out.split_off(body_start);
             out.push(StructuredStmt::Loop {
                 cond_nonzero: cond,
-                body: Vec::new(),
+                body: loop_body,
             });
             return Ok(Some(site.fallthrough));
         }

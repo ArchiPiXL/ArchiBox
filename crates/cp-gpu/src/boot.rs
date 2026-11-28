@@ -1,8 +1,28 @@
-//! End-to-end zero-`unsafe` boot orchestrator: `PE64 -> MappedPe64 -> IAT Thunks -> HostBridge -> GpuEngine`.
+//! End-to-end boot orchestrator: `PE64 -> MappedPe64 -> IAT Thunks -> HostBridge -> GpuEngine`.
 
 use crate::GpuEngine;
 use cp_hle::{HleLibrary, HostBridge, ThunkTable};
+use cp_io::IoToken;
 use cp_pe::{MappedPe64, Pe64Image};
+
+/// Vertex + fragment SPIR-V 1.6 shader pair rendered during boot verification.
+#[derive(Debug, Clone, Copy)]
+pub struct BootShaders<'a> {
+    /// Vertex shader SPIR-V words.
+    pub vs: &'a [u32],
+    /// Fragment shader SPIR-V words.
+    pub ps: &'a [u32],
+}
+
+/// Host runtime services required by [`run_boot_session`].
+pub struct BootRuntime<'a> {
+    /// Root `cp-io` OS capability token.
+    pub io: &'a IoToken,
+    /// HLE host bridge for patches, memory, and thunks.
+    pub bridge: &'a mut HostBridge,
+    /// Live Vulkan GPU engine.
+    pub gpu: &'a GpuEngine,
+}
 
 /// Telemetry returned by [`run_boot_session`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -23,19 +43,22 @@ pub struct BootReport {
     pub rendered_pixels: usize,
 }
 
-/// Parses `pe_bytes`, applies patches via `bridge`, maps sections + patches IAT thunks,
-/// invokes bound HLE thunks, and renders a verified Vulkan frame on `gpu`.
+/// Parses `pe_bytes`, applies patches via `runtime.bridge`, maps sections + patches IAT thunks,
+/// invokes bound HLE thunks, and renders a verified Vulkan frame on `runtime.gpu`.
 ///
 /// # Errors
 /// Returns an error string if PE parsing, mapping, patching, or GPU rendering fails.
 pub fn run_boot_session(
     pe_bytes: &mut [u8],
-    bridge: &mut HostBridge,
-    gpu: &GpuEngine,
-    shaders: (&[u32], &[u32]),
+    runtime: &mut BootRuntime<'_>,
+    shaders: BootShaders<'_>,
 ) -> Result<BootReport, String> {
+    let _ = runtime.io;
     let pe = Pe64Image::parse(pe_bytes).map_err(|e| e.to_string())?;
-    let boot = bridge.boot_image(pe_bytes).map_err(|e| e.to_string())?;
+    let boot = runtime
+        .bridge
+        .boot_image(pe_bytes)
+        .map_err(|e| e.to_string())?;
     let mut mapped = MappedPe64::map(pe_bytes, &pe, pe.image_base).map_err(|e| e.to_string())?;
 
     let mut thunks = ThunkTable::new();
@@ -46,12 +69,13 @@ pub fn run_boot_session(
         .filter(|d| HleLibrary::from_dll_name(&d.name).is_some())
         .count();
     for entry in thunks.entries() {
-        let _ = bridge.invoke_thunk(&thunks, entry.va, 65_536);
+        let _ = runtime.bridge.invoke_thunk(&thunks, entry.va, 65_536);
     }
 
-    let cmds = bridge.take_commands();
-    let pixels = gpu
-        .render_triangle(shaders.0, shaders.1, [32, 32])
+    let cmds = runtime.bridge.take_commands();
+    let pixels = runtime
+        .gpu
+        .render_triangle(shaders.vs, shaders.ps, [32, 32])
         .map_err(|e| e.to_string())?;
 
     Ok(BootReport {

@@ -1,4 +1,6 @@
-//! GFX10 memory, image, interpolation, LDS, and export lifters.
+//! GFX10 memory and export lifters (`SMEM`, `MUBUF`, `MTBUF`, `EXP`).
+//!
+//! Unimplemented memory/image/interpolation encodings fail loudly with [`IrError`].
 
 use crate::lift::LiftState;
 use crate::{IrError, IrOp};
@@ -8,12 +10,25 @@ pub(crate) fn lift_mem(state: &mut LiftState, inst: &Instruction) -> Result<(), 
     match inst.encoding {
         Encoding::Smem => lift_smem(state, inst),
         Encoding::Mubuf | Encoding::Mtbuf => lift_buf(state, inst),
-        Encoding::Mimg => lift_mimg(state, inst),
-        Encoding::Ds | Encoding::Flat | Encoding::Global | Encoding::Scratch => {
-            lift_generic_vmem(state, inst);
-        }
-        Encoding::Vintrp => lift_vintrp(state, inst),
         Encoding::Exp => lift_exp(state, inst),
+        Encoding::Mimg => {
+            return Err(IrError {
+                offset: inst.offset,
+                reason: "unsupported MIMG texture/BVH opcode",
+            });
+        }
+        Encoding::Ds | Encoding::Flat | Encoding::Global | Encoding::Scratch => {
+            return Err(IrError {
+                offset: inst.offset,
+                reason: "unsupported LDS/FLAT/GLOBAL/SCRATCH memory opcode",
+            });
+        }
+        Encoding::Vintrp => {
+            return Err(IrError {
+                offset: inst.offset,
+                reason: "unsupported VINTRP interpolation opcode",
+            });
+        }
         _ => {
             return Err(IrError {
                 offset: inst.offset,
@@ -51,35 +66,6 @@ fn lift_buf(state: &mut LiftState, inst: &Instruction) {
         let val = state.push(IrOp::LoadU32(lane));
         state.write_vgpr(vdata, val, false);
     }
-}
-
-fn lift_mimg(state: &mut LiftState, inst: &Instruction) {
-    let w1 = inst.words()[1];
-    let vdata = ((w1 >> 8) & 0xFF) as u8;
-    let lane = state.push(IrOp::LaneId);
-    let is_store = matches!(inst.opcode, 0x08..=0x0F);
-    if is_store {
-        let val = state.read_vgpr(vdata, false);
-        state.push(IrOp::StoreU32(lane, val));
-    } else {
-        let val = state.push(IrOp::LoadU32(lane));
-        state.write_vgpr(vdata, val, false);
-    }
-}
-
-fn lift_generic_vmem(state: &mut LiftState, inst: &Instruction) {
-    let w1 = inst.words()[1];
-    let vdst = ((w1 >> 24) & 0xFF) as u8;
-    let _ = state.read_vgpr_pair(vdst);
-    let zero = state.push(IrOp::ConstU32(0));
-    state.write_vgpr(vdst, zero, false);
-}
-
-fn lift_vintrp(state: &mut LiftState, inst: &Instruction) {
-    let w0 = inst.words()[0];
-    let vdst = ((w0 >> 18) & 0xFF) as u8;
-    let zero = state.push(IrOp::ConstF32(0));
-    state.write_vgpr(vdst, zero, true);
 }
 
 fn lift_exp(state: &mut LiftState, inst: &Instruction) {

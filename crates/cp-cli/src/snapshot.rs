@@ -83,7 +83,10 @@ fn run_inner(archive_path: Option<&str>) -> Result<Vec<FrameSnapshot>, String> {
     let demo_ps = crate::gfx_demo::demo_gfx10_ps()?;
     ctx.render_ps("ref-gfx10-exp", &demo_ps)?;
 
-    if let Some(path) = archive_path.filter(|p| Path::new(p).exists()) {
+    if let Some(path) = archive_path {
+        if !Path::new(path).exists() {
+            return Err(format!("archive path does not exist: {path}"));
+        }
         render_corpus_ps(&mut ctx, path)?;
     }
 
@@ -124,8 +127,12 @@ fn compile_first_ps(record: &cp_pe::Sgd5Record<'_>) -> Option<Vec<u32>> {
         if prog.stage != HwStage::Ps {
             continue;
         }
-        let insts = decode_program(&prog.code).ok()?;
-        let ir = lift_gfx10(&insts, [64, 1, 1]).ok()?;
+        let Ok(insts) = decode_program(&prog.code) else {
+            continue;
+        };
+        let Ok(ir) = lift_gfx10(&insts, [64, 1, 1]) else {
+            continue;
+        };
         let spirv = emit_stage_spirv(&ir, ShaderStage::Fragment);
         if validate_vulkan13(&spirv).is_ok() {
             return Some(spirv);

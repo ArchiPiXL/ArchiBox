@@ -29,6 +29,15 @@ impl MappedPe64 {
     pub fn map(raw: &[u8], pe: &Pe64Image, load_base: u64) -> Result<Self, ParseError> {
         let image_len = compute_image_span(&pe.sections);
         let mut memory = vec![0u8; image_len];
+        let header_end = pe
+            .sections
+            .iter()
+            .filter_map(|s| usize::try_from(s.raw_offset).ok().filter(|&o| o != 0))
+            .min()
+            .unwrap_or(0)
+            .min(raw.len())
+            .min(memory.len());
+        memory[..header_end].copy_from_slice(&raw[..header_end]);
         for sec in &pe.sections {
             copy_section(raw, sec, &mut memory)?;
         }

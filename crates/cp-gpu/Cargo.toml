@@ -9,6 +9,7 @@ cp-cache.workspace = true
 cp-config.workspace = true
 cp-core.workspace = true
 cp-hle.workspace = true
+cp-io.workspace = true
 cp-ir.workspace = true
 cp-pe.workspace = true
 cp-vk-sys.workspace = true

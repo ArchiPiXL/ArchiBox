@@ -49,7 +49,7 @@ fn replays_captured_frame_bit_exact_and_detects_regressions_on_gpu() -> Result<(
     assert_eq!(ok_report.mismatched_lanes, 0);
     assert_eq!(ok_report.output, expected);
 
-    let mut mutated_expected = expected;
+    let mut mutated_expected = expected[..60].to_vec();
     mutated_expected[7] ^= 1;
     let bad_capture = FrameCapture {
         commands: capture.commands,
@@ -58,7 +58,7 @@ fn replays_captured_frame_bit_exact_and_detects_regressions_on_gpu() -> Result<(
     };
     let bad_report = replay_compute_capture(&engine, &bad_capture).map_err(|e| e.to_string())?;
     assert!(!bad_report.matched);
-    assert_eq!(bad_report.mismatched_lanes, 1);
+    assert_eq!(bad_report.mismatched_lanes, 5);
 
     let _ = fs::remove_dir_all(&dir);
     Ok(())

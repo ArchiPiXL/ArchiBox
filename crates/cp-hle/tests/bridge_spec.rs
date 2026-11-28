@@ -37,7 +37,7 @@ fn host_bridge_boots_patched_image_and_dispatches_all_five_hle_modules() -> Resu
     assert_eq!(bridge.dispatch_import(HleLibrary::XGameRuntime, "XGameRuntimeInitialize", 0)?, 0);
     assert_eq!(bridge.dispatch_import(HleLibrary::DStorage, "DStorageCreateQueue", 0)?, 1);
     assert_eq!(bridge.dispatch_import(HleLibrary::XgXs, "Compute64KbAlignedSize", 100)?, 65_536);
-    assert_eq!(bridge.dispatch_import(HleLibrary::XMem, "XMemAlloc", 128 * 1024)?, 0);
+    assert_eq!(bridge.dispatch_import(HleLibrary::XMem, "XMemAlloc", 128 * 1024)?, cp_hle::XMEM_BASE_VA);
     assert_eq!(bridge.dispatch_import(HleLibrary::D3d12Xs, "DispatchMesh", 4)?, 1);
 
     assert_eq!(
@@ -94,6 +94,14 @@ fn dispatches_all_17_retail_console_hle_imports() -> Result<(), String> {
         bridge.dispatch_import(HleLibrary::XgXs, "XGSuggestSwizzleMode", 0)?,
         9
     );
+
+    // Verify all 5 extended HLE stub libraries + create/open/alloc vs query semantics.
+    assert_eq!(bridge.dispatch_import(HleLibrary::XboxBvh, "BvhCreate", 0)?, 0xB000_0001);
+    assert_eq!(bridge.dispatch_import(HleLibrary::ConsoleAudio, "AudioOpen", 0)?, 0xA000_0001);
+    assert_eq!(bridge.dispatch_import(HleLibrary::GdkHttp, "HttpAlloc", 0)?, 0xC000_0001);
+    assert_eq!(bridge.dispatch_import(HleLibrary::Upscaler, "CreateCtx", 0)?, 0xF000_0001);
+    assert_eq!(bridge.dispatch_import(HleLibrary::PlatformExt, "OpenExt", 0)?, 0xE000_0001);
+    assert_eq!(bridge.dispatch_import(HleLibrary::XboxBvh, "BvhQuery", 0)?, 0);
     Ok(())
 }
 
@@ -105,6 +113,22 @@ fn classifies_hle_proton_and_missing_dll_routes() {
     );
     assert_eq!(
         classify_dll_route("api-ms-win-core-heap-l1-1-0.dll"),
+        ImportRoute::ProtonWin32
+    );
+    assert_eq!(
+        classify_dll_route("ext-ms-win-ntuser-window-l1-1-0.dll"),
+        ImportRoute::ProtonWin32
+    );
+    assert_eq!(
+        classify_dll_route("vcruntime140.dll"),
+        ImportRoute::ProtonWin32
+    );
+    assert_eq!(
+        classify_dll_route("msvcp140.dll"),
+        ImportRoute::ProtonWin32
+    );
+    assert_eq!(
+        classify_dll_route("xaudio2_9.dll"),
         ImportRoute::ProtonWin32
     );
     assert_eq!(
@@ -133,9 +157,14 @@ fn classifies_hle_proton_and_missing_dll_routes() {
 fn thunk_table_binds_and_invokes_hle_imports_in_o1() -> Result<(), String> {
     let mut table = ThunkTable::new();
     let va_alloc = table.bind("xmem.dll", "XMemAlloc");
+    let va_dev = table.bind("d3d12_xs.dll", "D3D12XboxCreateDevice");
+    let va_xg = table.bind("xg_xs.dll", "XGSuggestSwizzleMode");
     let va_skip = table.bind("kernel32.dll", "CreateFileW");
     assert_eq!(va_alloc, THUNK_BASE_VA);
+    assert_eq!(va_dev, THUNK_BASE_VA + 16);
+    assert_eq!(va_xg, THUNK_BASE_VA + 32);
     assert_eq!(va_skip, 0);
+    assert_eq!(table.entries().len(), 3);
     assert_eq!(
         table.lookup(va_alloc),
         Some(&ThunkEntry {
@@ -144,6 +173,8 @@ fn thunk_table_binds_and_invokes_hle_imports_in_o1() -> Result<(), String> {
             symbol: String::from("XMemAlloc"),
         })
     );
+    assert_eq!(table.lookup(va_dev).map(|e| e.symbol.as_str()), Some("D3D12XboxCreateDevice"));
+    assert_eq!(table.lookup(va_xg).map(|e| e.symbol.as_str()), Some("XGSuggestSwizzleMode"));
 
     let vfs = VirtualFs::new(
         PathBuf::from("/mnt/game"),
@@ -151,6 +182,6 @@ fn thunk_table_binds_and_invokes_hle_imports_in_o1() -> Result<(), String> {
         PathBuf::from("/tmp/cp-user"),
     );
     let mut bridge = HostBridge::new(vfs, XMemArena::new(4 * 1024 * 1024), PatchRegistry::new());
-    assert_eq!(bridge.invoke_thunk(&table, va_alloc, 65_536)?, 0);
+    assert_eq!(bridge.invoke_thunk(&table, va_alloc, 65_536)?, cp_hle::XMEM_BASE_VA);
     Ok(())
 }

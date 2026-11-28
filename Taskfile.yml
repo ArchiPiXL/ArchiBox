@@ -9,6 +9,22 @@ tasks:
     cmds:
       - garde check --format agent
 
+  check:io:
+    desc: Verify unsafe code is strictly isolated to crates/cp-io
+    cmds:
+      - bash -c '! grep -rn --include="*.rs" -E "^[[:space:]]*([^/].*)?\bunsafe[[:space:]]*(\{|fn|impl|extern|trait)" crates/ --exclude-dir=cp-io'
+
+  e2e:
+    desc: Run live Vulkan E2E frame generation & BLAKE3 checksum tests
+    cmds:
+      - cargo test -p cp-gpu --test e2e_frame_checksum_spec
+
+  mutate:
+    desc: Run cargo-mutants mutation testing on 100%-verified core crates (memory & tmpfs-safe)
+    cmds:
+      - mkdir -p target/mutants-tmp
+      - TMPDIR=./target/mutants-tmp mise x cargo:cargo-mutants@26.2.0 -- systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 -- cargo mutants -p cp-core -p cp-config -p cp-cache -p cp-io -p cp-mem -p cp-patches -p cp-hle -p cp-spirv -j 2 --timeout 15 --output target/mutants-out
+
   check:staged:
     desc: Run fast incremental check on staged Git changes
     cmds:
@@ -25,10 +41,12 @@ tasks:
       - cargo clippy --workspace --all-targets
 
   verify:
-    desc: Run tests, clippy, and Garde-fou gates
+    desc: Run tests, E2E checksums, clippy, IO isolation, and Garde-fou gates
     cmds:
       - task: test
+      - task: e2e
       - task: clippy
+      - task: check:io
       - task: check
 
   corpus:

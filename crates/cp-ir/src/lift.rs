@@ -9,11 +9,17 @@ use crate::{IrError, IrOp, IrProgram, ValueId};
 use cp_gfx10::{Encoding, Instruction};
 use std::collections::BTreeMap;
 
+#[derive(Debug, Clone, Copy)]
+struct RegSlot {
+    id: ValueId,
+    is_float: bool,
+}
+
 #[derive(Debug, Default)]
 pub(crate) struct LiftState {
     pub(crate) ops: Vec<IrOp>,
-    vgprs: BTreeMap<u8, (ValueId, bool)>,
-    sgprs: BTreeMap<u8, (ValueId, bool)>,
+    vgprs: BTreeMap<u8, RegSlot>,
+    sgprs: BTreeMap<u8, RegSlot>,
     pub(crate) scc: Option<ValueId>,
     pub(crate) vcc: Option<ValueId>,
     pub(crate) exec_mask: Option<ValueId>,
@@ -27,34 +33,28 @@ impl LiftState {
     }
 
     pub(crate) fn write_vgpr(&mut self, reg: u8, id: ValueId, is_float: bool) {
-        self.vgprs.insert(reg, (id, is_float));
+        self.vgprs.insert(reg, RegSlot { id, is_float });
     }
 
     pub(crate) fn write_sgpr(&mut self, reg: u8, id: ValueId, is_float: bool) {
-        self.sgprs.insert(reg, (id, is_float));
+        self.sgprs.insert(reg, RegSlot { id, is_float });
     }
 
     pub(crate) fn read_vgpr(&mut self, reg: u8, want_float: bool) -> ValueId {
-        if let Some(&(id, have_float)) = self.vgprs.get(&reg) {
-            return self.coerce(id, have_float, want_float);
+        if let Some(&slot) = self.vgprs.get(&reg) {
+            return self.coerce(slot.id, slot.is_float, want_float);
         }
         let zero = self.push_zero(want_float);
-        self.vgprs.insert(reg, (zero, want_float));
+        self.write_vgpr(reg, zero, want_float);
         zero
     }
 
-    /// Reads an aligned VGPR pair `(v[base], v[base+1])`, rejecting `base == 255` wrap-around.
-    pub(crate) fn read_vgpr_pair(&mut self, base: u8) -> Option<(ValueId, ValueId)> {
-        let hi = base.checked_add(1)?;
-        Some((self.read_vgpr(base, false), self.read_vgpr(hi, false)))
-    }
-
     pub(crate) fn read_sgpr(&mut self, reg: u8, want_float: bool) -> ValueId {
-        if let Some(&(id, have_float)) = self.sgprs.get(&reg) {
-            return self.coerce(id, have_float, want_float);
+        if let Some(&slot) = self.sgprs.get(&reg) {
+            return self.coerce(slot.id, slot.is_float, want_float);
         }
         let zero = self.push_zero(want_float);
-        self.sgprs.insert(reg, (zero, want_float));
+        self.write_sgpr(reg, zero, want_float);
         zero
     }
 
@@ -106,15 +106,9 @@ pub(crate) fn lift_one(state: &mut LiftState, inst: &Instruction) -> Result<(), 
     match inst.encoding {
         Encoding::Sop1 => lift_sop1(state, inst),
         Encoding::Sop2 => lift_sop2(state, inst),
-        Encoding::Sopk => {
-            lift_sopk(state, inst);
-            Ok(())
-        }
+        Encoding::Sopk => lift_sopk(state, inst),
         Encoding::Sopc => lift_sopc(state, inst),
-        Encoding::Sopp => {
-            lift_sopp(state, inst);
-            Ok(())
-        }
+        Encoding::Sopp => lift_sopp(state, inst),
         _ => lift_vector_or_mem(state, inst),
     }
 }
@@ -125,10 +119,7 @@ fn lift_vector_or_mem(state: &mut LiftState, inst: &Instruction) -> Result<(), I
         Encoding::Vop2 => lift_vop2(state, inst),
         Encoding::Vopc => lift_vopc(state, inst),
         Encoding::Vop3 => lift_vop3(state, inst),
-        Encoding::Vop3p => {
-            lift_vop3p(state, inst);
-            Ok(())
-        }
+        Encoding::Vop3p => lift_vop3p(inst),
         _ => lift_mem(state, inst),
     }
 }

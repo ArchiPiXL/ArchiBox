@@ -3,7 +3,7 @@
 //! Automatically invalidates when the compiler or driver fingerprint changes so
 //! newly fixed shaders are always retried on the next run.
 
-use crate::CacheKey;
+use crate::{CacheKey, atomic_write};
 use std::collections::BTreeSet;
 use std::fs;
 use std::io;
@@ -23,7 +23,7 @@ impl BadCache {
     /// Loads a negative cache from `path`, discarding entries if `fingerprint` differs.
     #[must_use]
     pub fn load(path: PathBuf, fingerprint: impl Into<String>) -> Self {
-        let fingerprint = fingerprint.into();
+        let fingerprint = sanitize_fingerprint(&fingerprint.into());
         let mut entries = BTreeSet::new();
         if let Ok(text) = fs::read_to_string(&path) {
             let mut lines = text.lines();
@@ -69,18 +69,15 @@ impl BadCache {
     /// # Errors
     /// Returns an I/O error if parent directories or the file cannot be written.
     pub fn save(&self) -> io::Result<()> {
-        if let Some(parent) = self.path.parent() {
-            fs::create_dir_all(parent)?;
-        }
         let mut out = format!("{FP_PREFIX}{}\n", self.fingerprint);
         for key in &self.entries {
             out.push_str(key);
             out.push('\n');
         }
-        let tmp_path = self
-            .path
-            .with_extension(format!("{}.tmp", std::process::id()));
-        fs::write(&tmp_path, out)?;
-        fs::rename(&tmp_path, &self.path)
+        atomic_write(&self.path, out.as_bytes())
     }
+}
+
+fn sanitize_fingerprint(fp: &str) -> String {
+    fp.replace(['\r', '\n'], "_")
 }

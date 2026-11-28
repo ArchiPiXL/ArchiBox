@@ -38,10 +38,11 @@ impl UpscalerPreset {
             Self::SeriesS1080p => ([1920, 1080], [1920, 1080]),
         };
         let fps = if target_fps == 0 { 30 } else { target_fps };
+        let interval = 1_000_000 / fps;
         DisplayProfile {
             render_dims,
             output_dims,
-            frame_interval_us: 1_000_000 / fps,
+            frame_interval_us: if interval == 0 { 1 } else { interval },
         }
     }
 }

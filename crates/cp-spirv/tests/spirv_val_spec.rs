@@ -67,13 +67,31 @@ fn emits_valid_f32_arithmetic_compute_shader() -> Result<(), String> {
 fn emits_valid_mesh_ext_triangle_shader() -> Result<(), String> {
     let words = cp_spirv::mesh::emit_triangle_mesh_shader();
     assert_eq!(words.first().copied(), Some(0x0723_0203));
+    assert!(words.contains(&(-1.0_f32).to_bits()));
     validate_vulkan13(&words)
 }
 
 #[test]
 fn emits_valid_rgb_gradient_vs_and_ps_shaders() -> Result<(), String> {
-    validate_vulkan13(&cp_spirv::gradient::emit_gradient_triangle_vs())?;
+    let vs = cp_spirv::gradient::emit_gradient_triangle_vs();
+    let neg_06 = (-0.6_f32).to_bits();
+    assert_eq!(vs.iter().filter(|&&w| w == neg_06).count(), 3);
+    validate_vulkan13(&vs)?;
     validate_vulkan13(&cp_spirv::gradient::emit_passthrough_color_ps())
+}
+
+#[test]
+fn emits_valid_fullscreen_graphics_shaders_and_rejects_malformed_spirv() -> Result<(), String> {
+    let vs = cp_spirv::graphics::emit_fullscreen_triangle_vs();
+    assert!(vs.contains(&(-1.0_f32).to_bits()));
+    validate_vulkan13(&vs)?;
+
+    let ps = cp_spirv::graphics::emit_solid_color_ps([0.25, 0.5, 0.75, 1.0]);
+    assert!(ps.contains(&0.25_f32.to_bits()));
+    validate_vulkan13(&ps)?;
+
+    assert!(validate_vulkan13(&[0xDEAD_BEEF, 0, 0, 0, 0]).is_err());
+    Ok(())
 }
 
 #[test]

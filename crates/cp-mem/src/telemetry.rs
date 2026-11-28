@@ -1,38 +1,4 @@
-//! VRAM budget snapshot and rolling frame-time percentile telemetry.
-
-/// Point-in-time GPU memory telemetry comparing usage, OS budget, and hardware capacity.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct VramSnapshot {
-    /// Bytes currently allocated by this process in device-local memory.
-    pub local_usage_bytes: u64,
-    /// Dynamic OS/driver budget (e.g. `VK_EXT_memory_budget`).
-    pub os_budget_bytes: u64,
-    /// Total physical dedicated VRAM capacity of the GPU.
-    pub dedicated_capacity_bytes: u64,
-}
-
-impl VramSnapshot {
-    /// Remaining headroom before exceeding the OS budget.
-    #[must_use]
-    pub const fn headroom_bytes(&self) -> u64 {
-        self.os_budget_bytes.saturating_sub(self.local_usage_bytes)
-    }
-
-    /// Returns `true` when current usage exceeds the dynamic OS budget.
-    #[must_use]
-    pub const fn over_budget(&self) -> bool {
-        self.local_usage_bytes > self.os_budget_bytes
-    }
-
-    /// Integer percentage (`0..=100+`) of dedicated VRAM currently used.
-    #[must_use]
-    pub const fn usage_percent(&self) -> u64 {
-        match self.dedicated_capacity_bytes {
-            0 => 0,
-            cap => self.local_usage_bytes.saturating_mul(100) / cap,
-        }
-    }
-}
+//! Rolling frame-time percentile telemetry.
 
 /// Fixed-capacity ring buffer computing `p50`, `p95`, and `p99` frame times in ms.
 #[derive(Debug, Clone)]
@@ -54,8 +20,11 @@ impl FrameTimeStats {
         }
     }
 
-    /// Records a single frame duration in milliseconds.
+    /// Records a single finite frame duration in milliseconds (non-finite values are ignored).
     pub fn record(&mut self, ms: f32) {
+        if !ms.is_finite() {
+            return;
+        }
         if self.samples.len() < self.capacity {
             self.samples.push(ms);
         } else {

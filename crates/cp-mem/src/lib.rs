@@ -1,13 +1,9 @@
-//! Pure 64 KiB page-granular dirty tracking and LRU RAM/VRAM budget enforcer.
+//! Pure 64 KiB page-granular dirty tracking and rolling frame-time telemetry.
 
-mod budget;
-mod journal;
 mod telemetry;
 mod tracker;
 
-pub use budget::BudgetPool;
-pub use journal::{JOURNAL_SHARDS, ShardedJournal};
-pub use telemetry::{FrameTimeStats, VramSnapshot};
+pub use telemetry::FrameTimeStats;
 pub use tracker::PageTracker;
 
 /// Xbox Series physical page granule (64 KiB).

@@ -117,6 +117,11 @@ const fn is_io_op(op: IrOp) -> bool {
     matches!(op, IrOp::LaneId | IrOp::LoadU32(_) | IrOp::StoreU32(_, _))
 }
 
+struct IfBodies<'a> {
+    then_body: &'a [StructuredStmt],
+    else_body: &'a [StructuredStmt],
+}
+
 fn emit_stmts(ctx: &mut LowerCtx, stmts: &[StructuredStmt], state_var: Option<Id>) {
     for stmt in stmts {
         match stmt {
@@ -125,7 +130,15 @@ fn emit_stmts(ctx: &mut LowerCtx, stmts: &[StructuredStmt], state_var: Option<Id
                 cond_nonzero,
                 then_body,
                 else_body,
-            } => emit_if(ctx, *cond_nonzero, (then_body, else_body), state_var),
+            } => emit_if(
+                ctx,
+                *cond_nonzero,
+                &IfBodies {
+                    then_body,
+                    else_body,
+                },
+                state_var,
+            ),
             StructuredStmt::Loop { cond_nonzero, body } => {
                 emit_loop(ctx, *cond_nonzero, body, state_var);
             }
@@ -141,7 +154,7 @@ fn emit_stmts(ctx: &mut LowerCtx, stmts: &[StructuredStmt], state_var: Option<Id
 fn emit_if(
     ctx: &mut LowerCtx,
     cond_nonzero: ValueId,
-    bodies: (&[StructuredStmt], &[StructuredStmt]),
+    bodies: &IfBodies<'_>,
     state_var: Option<Id>,
 ) {
     let cond_bool = emit_nonzero_bool(ctx, cond_nonzero);
@@ -155,11 +168,11 @@ fn emit_if(
         .emit_code(Op::BranchConditional, &[cond_bool, then_lbl.0, else_lbl.0]);
 
     ctx.module.emit_code(Op::Label, &[then_lbl.0]);
-    emit_stmts(ctx, bodies.0, state_var);
+    emit_stmts(ctx, bodies.then_body, state_var);
     ctx.module.emit_code(Op::Branch, &[merge_lbl.0]);
 
     ctx.module.emit_code(Op::Label, &[else_lbl.0]);
-    emit_stmts(ctx, bodies.1, state_var);
+    emit_stmts(ctx, bodies.else_body, state_var);
     ctx.module.emit_code(Op::Branch, &[merge_lbl.0]);
 
     ctx.module.emit_code(Op::Label, &[merge_lbl.0]);

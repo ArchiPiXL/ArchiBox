@@ -1,13 +1,11 @@
 //! Pure SPIR-V 1.6 `SPV_EXT_mesh_shader` (`MeshEXT`) triangle shader emitter.
 
 use crate::graphics::{const_f32, const_vec4};
-use crate::{Capability, ExecutionModel, Id, ModuleBuilder, Op, emit_exec_mode, emit_extension};
+use crate::{
+    BuiltIn, Capability, Decoration, ExecutionModel, Id, ModuleBuilder, Op, StorageClass,
+    emit_exec_mode, emit_extension,
+};
 
-const SC_OUTPUT: u32 = 3;
-const DEC_BLOCK: u32 = 2;
-const DEC_BUILTIN: u32 = 11;
-const BUILTIN_POSITION: u32 = 0;
-const BUILTIN_PRIM_TRI_INDICES_EXT: u32 = 5296;
 const EXEC_MODE_OUTPUT_VERTICES: u32 = 26;
 const EXEC_MODE_OUTPUT_PRIMITIVES_EXT: u32 = 5270;
 const EXEC_MODE_OUTPUT_TRIANGLES_EXT: u32 = 5298;
@@ -53,14 +51,22 @@ pub fn emit_triangle_mesh_shader() -> Vec<u32> {
     m.finish()
 }
 
-fn emit_mesh_types(m: &mut ModuleBuilder) -> MeshIds {
+struct MeshBaseTypes {
+    void_ty: Id,
+    fn_ty: Id,
+    f32_ty: Id,
+    v4_ty: Id,
+    uvec3_ty: Id,
+    c0: Id,
+    c1: Id,
+    c2: Id,
+    c3: Id,
+}
+
+fn emit_mesh_base_types(m: &mut ModuleBuilder) -> MeshBaseTypes {
     let (void_ty, fn_ty, f32_ty, u32_ty) = (m.fresh_id(), m.fresh_id(), m.fresh_id(), m.fresh_id());
-    let (v4_ty, uvec3_ty, per_vert) = (m.fresh_id(), m.fresh_id(), m.fresh_id());
+    let (v4_ty, uvec3_ty) = (m.fresh_id(), m.fresh_id());
     let (c0, c1, c2, c3) = (m.fresh_id(), m.fresh_id(), m.fresh_id(), m.fresh_id());
-    let (verts_arr, prims_arr) = (m.fresh_id(), m.fresh_id());
-    let (ptr_out_verts, ptr_out_prims) = (m.fresh_id(), m.fresh_id());
-    let (ptr_out_v4, ptr_out_uvec3) = (m.fresh_id(), m.fresh_id());
-    let (verts_var, prims_var, main_fn) = (m.fresh_id(), m.fresh_id(), m.fresh_id());
 
     m.emit_type(Op::TypeVoid, &[void_ty.0]);
     m.emit_type(Op::TypeFunction, &[fn_ty.0, void_ty.0]);
@@ -73,35 +79,63 @@ fn emit_mesh_types(m: &mut ModuleBuilder) -> MeshIds {
     m.emit_type(Op::Constant, &[u32_ty.0, c2.0, 2]);
     m.emit_type(Op::Constant, &[u32_ty.0, c3.0, 3]);
 
-    m.emit_type(Op::TypeStruct, &[per_vert.0, v4_ty.0]);
-    m.emit_annotation(Op::Decorate, &[per_vert.0, DEC_BLOCK]);
-    m.emit_annotation(Op::MemberDecorate, &[per_vert.0, 0, DEC_BUILTIN, BUILTIN_POSITION]);
-    m.emit_type(Op::TypeArray, &[verts_arr.0, per_vert.0, c3.0]);
-    m.emit_type(Op::TypeArray, &[prims_arr.0, uvec3_ty.0, c1.0]);
-    m.emit_type(Op::TypePointer, &[ptr_out_verts.0, SC_OUTPUT, verts_arr.0]);
-    m.emit_type(Op::TypePointer, &[ptr_out_prims.0, SC_OUTPUT, prims_arr.0]);
-    m.emit_type(Op::TypePointer, &[ptr_out_v4.0, SC_OUTPUT, v4_ty.0]);
-    m.emit_type(Op::TypePointer, &[ptr_out_uvec3.0, SC_OUTPUT, uvec3_ty.0]);
-
-    m.emit_type(Op::Variable, &[ptr_out_verts.0, verts_var.0, SC_OUTPUT]);
-    m.emit_type(Op::Variable, &[ptr_out_prims.0, prims_var.0, SC_OUTPUT]);
-    m.emit_annotation(
-        Op::Decorate,
-        &[prims_var.0, DEC_BUILTIN, BUILTIN_PRIM_TRI_INDICES_EXT],
-    );
-
-    MeshIds {
+    MeshBaseTypes {
         void_ty,
         fn_ty,
         f32_ty,
         v4_ty,
         uvec3_ty,
-        ptr_out_v4,
-        ptr_out_uvec3,
         c0,
         c1,
         c2,
         c3,
+    }
+}
+
+fn emit_mesh_types(m: &mut ModuleBuilder) -> MeshIds {
+    let base = emit_mesh_base_types(m);
+    let (per_vert, verts_arr, prims_arr) = (m.fresh_id(), m.fresh_id(), m.fresh_id());
+    let (ptr_out_verts, ptr_out_prims) = (m.fresh_id(), m.fresh_id());
+    let (ptr_out_v4, ptr_out_uvec3) = (m.fresh_id(), m.fresh_id());
+    let (verts_var, prims_var, main_fn) = (m.fresh_id(), m.fresh_id(), m.fresh_id());
+
+    let out_sc = StorageClass::Output as u32;
+    m.emit_type(Op::TypeStruct, &[per_vert.0, base.v4_ty.0]);
+    m.emit_annotation(Op::Decorate, &[per_vert.0, Decoration::Block as u32]);
+    m.emit_annotation(
+        Op::MemberDecorate,
+        &[per_vert.0, 0, Decoration::BuiltIn as u32, BuiltIn::Position as u32],
+    );
+    m.emit_type(Op::TypeArray, &[verts_arr.0, per_vert.0, base.c3.0]);
+    m.emit_type(Op::TypeArray, &[prims_arr.0, base.uvec3_ty.0, base.c1.0]);
+    m.emit_type(Op::TypePointer, &[ptr_out_verts.0, out_sc, verts_arr.0]);
+    m.emit_type(Op::TypePointer, &[ptr_out_prims.0, out_sc, prims_arr.0]);
+    m.emit_type(Op::TypePointer, &[ptr_out_v4.0, out_sc, base.v4_ty.0]);
+    m.emit_type(Op::TypePointer, &[ptr_out_uvec3.0, out_sc, base.uvec3_ty.0]);
+
+    m.emit_type(Op::Variable, &[ptr_out_verts.0, verts_var.0, out_sc]);
+    m.emit_type(Op::Variable, &[ptr_out_prims.0, prims_var.0, out_sc]);
+    m.emit_annotation(
+        Op::Decorate,
+        &[
+            prims_var.0,
+            Decoration::BuiltIn as u32,
+            BuiltIn::PrimitiveTriangleIndicesExt as u32,
+        ],
+    );
+
+    MeshIds {
+        void_ty: base.void_ty,
+        fn_ty: base.fn_ty,
+        f32_ty: base.f32_ty,
+        v4_ty: base.v4_ty,
+        uvec3_ty: base.uvec3_ty,
+        ptr_out_v4,
+        ptr_out_uvec3,
+        c0: base.c0,
+        c1: base.c1,
+        c2: base.c2,
+        c3: base.c3,
         verts_var,
         prims_var,
         main_fn,

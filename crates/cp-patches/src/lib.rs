@@ -24,6 +24,8 @@ pub enum PatchError {
     OutOfBounds(&'static str),
     /// Existing bytes did not match `expected` (wrong game build).
     ExpectedBytesMismatch(&'static str),
+    /// Two registered patches target overlapping byte ranges.
+    OverlappingRange(&'static str),
 }
 
 impl fmt::Display for PatchError {
@@ -32,6 +34,7 @@ impl fmt::Display for PatchError {
             Self::LengthMismatch(id) => write!(f, "patch `{id}` length mismatch"),
             Self::OutOfBounds(id) => write!(f, "patch `{id}` out of bounds"),
             Self::ExpectedBytesMismatch(id) => write!(f, "patch `{id}` expected bytes mismatch"),
+            Self::OverlappingRange(id) => write!(f, "patch `{id}` overlaps another patch"),
         }
     }
 }
@@ -63,8 +66,14 @@ impl PatchRegistry {
     /// # Errors
     /// Returns [`PatchError`] without modifying `image` if any check fails.
     pub fn apply_all(&self, image: &mut [u8]) -> Result<usize, PatchError> {
+        let mut ranges: Vec<(usize, usize, &'static str)> = Vec::with_capacity(self.patches.len());
         for patch in &self.patches {
             verify_patch(patch, image)?;
+            let end = patch.offset + patch.replacement.len();
+            if ranges.iter().any(|&(s, e, _)| patch.offset < e && s < end) {
+                return Err(PatchError::OverlappingRange(patch.id));
+            }
+            ranges.push((patch.offset, end, patch.id));
         }
         for patch in &self.patches {
             let end = patch.offset + patch.replacement.len();

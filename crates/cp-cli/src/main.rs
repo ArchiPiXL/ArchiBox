@@ -70,12 +70,14 @@ fn run_bridge_check() -> ExitCode {
         PathBuf::from("/tmp/cp-user"),
     );
     let mut bridge = HostBridge::new(vfs, XMemArena::new(16 * 1024 * 1024), PatchRegistry::new());
+    let io = cp_io::IoToken::root();
     let mut dummy = [0u8; 16];
     match bridge.boot_image(&mut dummy) {
         Ok(boot) => {
+            let _ = &io;
             let _ = bridge.dispatch_import(HleLibrary::XGameRuntime, "XGameRuntimeInitialize", 0);
             println!(
-                "HostBridge ready: {} HLE modules bound, {} patches applied",
+                "HostBridge ready: {} HLE modules bound, {} patches applied (cp-io boundary active)",
                 boot.modules_bound, boot.patches_applied
             );
             ExitCode::SUCCESS

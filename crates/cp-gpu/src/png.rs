@@ -7,15 +7,24 @@ const PNG_SIG: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
 const MAX_STORED_BLOCK: usize = 65_535;
 
 /// Encodes `pixels` (`[R, G, B, A]`, row-major) of `dims` (`[width, height]`) into PNG bytes.
-#[must_use]
-pub(crate) fn encode_rgba8_png(dims: [u32; 2], pixels: &[[u8; 4]]) -> Vec<u8> {
+///
+/// # Errors
+/// Returns an error if `pixels.len()` does not match `width * height`.
+pub fn encode_rgba8_png(dims: [u32; 2], pixels: &[[u8; 4]]) -> Result<Vec<u8>, String> {
     let [width, height] = dims;
+    let expected = (width as usize).saturating_mul(height as usize);
+    if pixels.len() != expected {
+        return Err(format!(
+            "PNG pixel count mismatch: got {}, expected {expected} ({width}x{height})",
+            pixels.len()
+        ));
+    }
     let row_bytes = (width as usize).saturating_mul(4);
     let mut raw = Vec::with_capacity((height as usize).saturating_mul(row_bytes + 1));
     for row in 0..(height as usize) {
         raw.push(0); // PNG filter type 0 (None)
         let start = row * (width as usize);
-        let end = (start + width as usize).min(pixels.len());
+        let end = start + (width as usize);
         for px in &pixels[start..end] {
             raw.extend_from_slice(px);
         }
@@ -32,25 +41,23 @@ pub(crate) fn encode_rgba8_png(dims: [u32; 2], pixels: &[[u8; 4]]) -> Vec<u8> {
     write_chunk(&mut out, *b"IHDR", &ihdr);
     write_chunk(&mut out, *b"IDAT", &idat);
     write_chunk(&mut out, *b"IEND", &[]);
-    out
+    Ok(out)
 }
 
 fn zlib_stored(raw: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(raw.len() + 16);
     out.extend_from_slice(&[0x78, 0x01]); // zlib header (deflate, no compression)
-    let mut offset = 0;
-    loop {
-        let rem = raw.len().saturating_sub(offset);
-        let chunk_len = rem.min(MAX_STORED_BLOCK);
-        let is_final = offset + chunk_len >= raw.len();
-        out.push(u8::from(is_final));
-        let len_u16 = u16::try_from(chunk_len).unwrap_or(u16::MAX);
-        out.extend_from_slice(&len_u16.to_le_bytes());
-        out.extend_from_slice(&(!len_u16).to_le_bytes());
-        out.extend_from_slice(&raw[offset..offset + chunk_len]);
-        offset += chunk_len;
-        if is_final {
-            break;
+    if raw.is_empty() {
+        out.extend_from_slice(&[1, 0, 0, 0xFF, 0xFF]);
+    } else {
+        let total = raw.chunks(MAX_STORED_BLOCK).len();
+        for (idx, chunk) in raw.chunks(MAX_STORED_BLOCK).enumerate() {
+            let is_final = idx + 1 == total;
+            out.push(u8::from(is_final));
+            let len_u16 = u16::try_from(chunk.len()).unwrap_or(u16::MAX);
+            out.extend_from_slice(&len_u16.to_le_bytes());
+            out.extend_from_slice(&(!len_u16).to_le_bytes());
+            out.extend_from_slice(chunk);
         }
     }
     out.extend_from_slice(&adler32(raw).to_be_bytes());
@@ -74,7 +81,7 @@ fn adler32(data: &[u8]) -> u32 {
         s1 = (s1 + u32::from(b)) % 65_521;
         s2 = (s2 + s1) % 65_521;
     }
-    (s2 << 16) | s1
+    (s2 << 16) + s1
 }
 
 fn crc32(data: &[u8]) -> u32 {

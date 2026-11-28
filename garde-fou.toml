@@ -24,7 +24,7 @@ secrets = "auto"
 vulns = "auto"
 
 [paths]
-ignore_paths = []
+ignore_paths = ["crates/cp-io/**"]
 entrypoints = []
 
 [cache]

@@ -1,7 +1,8 @@
 //! Pure Paired-Wave64-on-Wave32 IR transform for NVIDIA Ada Lovelace GPUs.
 //!
 //! Halves `local_size[0]` from 64 to 32 and runs both console lane `n` and
-//! `n + 32` per host Wave32 thread, preserving 64-lane compute semantics.
+//! `n + 32` per host Wave32 thread, preserving multi-workgroup 64-lane indices:
+//! `console_lane = ((GlobalInvocationId.x >> 5) << 6) | (GlobalInvocationId.x & 31) + offset`.
 
 use crate::{IrOp, IrProgram, ValueId};
 
@@ -12,7 +13,7 @@ pub fn pair_wave64_for_wave32(program: &IrProgram) -> IrProgram {
     if program.local_size[0] != 64 {
         return program.clone();
     }
-    let mut ops = Vec::with_capacity(program.ops.len() * 2 + 2);
+    let mut ops = Vec::with_capacity(program.ops.len() * 2 + 12);
     let _pass0 = emit_lane_pass(&program.ops, &mut ops, 0);
     let _pass1 = emit_lane_pass(&program.ops, &mut ops, 32);
     ops.push(IrOp::Return);
@@ -36,7 +37,14 @@ fn emit_lane_pass(src: &[IrOp], out: &mut Vec<IrOp>, lane_offset: u32) -> Vec<Va
 }
 
 fn emit_lane_id(out: &mut Vec<IrOp>, lane_offset: u32) -> ValueId {
-    let base = push_op(out, IrOp::LaneId);
+    let gid = push_op(out, IrOp::LaneId);
+    let c5 = push_op(out, IrOp::ConstU32(5));
+    let c6 = push_op(out, IrOp::ConstU32(6));
+    let c31 = push_op(out, IrOp::ConstU32(31));
+    let wg = push_op(out, IrOp::ShrU(gid, c5));
+    let wg_base = push_op(out, IrOp::Shl(wg, c6));
+    let local = push_op(out, IrOp::BitAnd(gid, c31));
+    let base = push_op(out, IrOp::BitOr(wg_base, local));
     if lane_offset == 0 {
         return base;
     }

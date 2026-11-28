@@ -26,10 +26,10 @@ impl PageTracker {
         if byte_range.start >= byte_range.end || self.page_count == 0 {
             return;
         }
+        let last_page = self.page_count - 1;
         let first = usize::try_from(byte_range.start / PAGE_SIZE).unwrap_or(self.page_count);
         let last = usize::try_from((byte_range.end - 1) / PAGE_SIZE)
-            .unwrap_or(self.page_count - 1)
-            .min(self.page_count - 1);
+            .map_or(last_page, |p| p.min(last_page));
         for page in first..=last {
             self.words[page / 64] |= 1u64 << (page % 64);
         }

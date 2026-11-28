@@ -2,6 +2,7 @@
 //!
 //! Assembles spec-ordered SPIR-V word streams directly in memory for Vulkan 1.3+.
 
+mod consts;
 pub mod gradient;
 pub mod graphics;
 pub mod mesh;
@@ -9,6 +10,7 @@ mod op;
 mod validate;
 mod word;
 
+pub use consts::{BuiltIn, Decoration, GlslStd450, StorageClass};
 pub use op::{Capability, ExecutionModel, Op};
 pub use validate::validate_vulkan13;
 
@@ -27,6 +29,7 @@ pub struct ModuleBuilder {
     next_id: u32,
     capabilities: Vec<u32>,
     extensions: Vec<u32>,
+    ext_inst_imports: Vec<u32>,
     memory_model: Vec<u32>,
     entry_points: Vec<u32>,
     exec_modes: Vec<u32>,
@@ -43,6 +46,7 @@ impl ModuleBuilder {
             next_id: 1,
             capabilities: Vec::new(),
             extensions: Vec::new(),
+            ext_inst_imports: Vec::new(),
             memory_model: Vec::new(),
             entry_points: Vec::new(),
             exec_modes: Vec::new(),
@@ -114,25 +118,23 @@ impl ModuleBuilder {
     /// Finalizes and returns the complete SPIR-V 1.6 word stream.
     #[must_use]
     pub fn finish(&self) -> Vec<u32> {
-        let total = 5
-            + self.capabilities.len()
-            + self.extensions.len()
-            + self.memory_model.len()
-            + self.entry_points.len()
-            + self.exec_modes.len()
-            + self.annotations.len()
-            + self.types_and_consts.len()
-            + self.functions.len();
-        let mut out = Vec::with_capacity(total);
-        out.extend_from_slice(&[SPIRV_MAGIC, SPIRV_VERSION_1_6, 0, self.next_id, 0]);
-        out.extend_from_slice(&self.capabilities);
-        out.extend_from_slice(&self.extensions);
-        out.extend_from_slice(&self.memory_model);
-        out.extend_from_slice(&self.entry_points);
-        out.extend_from_slice(&self.exec_modes);
-        out.extend_from_slice(&self.annotations);
-        out.extend_from_slice(&self.types_and_consts);
-        out.extend_from_slice(&self.functions);
+        let header = [SPIRV_MAGIC, SPIRV_VERSION_1_6, 0, self.next_id, 0];
+        let sections: [&[u32]; 10] = [
+            &header,
+            &self.capabilities,
+            &self.extensions,
+            &self.ext_inst_imports,
+            &self.memory_model,
+            &self.entry_points,
+            &self.exec_modes,
+            &self.annotations,
+            &self.types_and_consts,
+            &self.functions,
+        ];
+        let mut out = Vec::new();
+        for section in sections {
+            out.extend_from_slice(section);
+        }
         out
     }
 }
@@ -140,6 +142,17 @@ impl ModuleBuilder {
 /// Declares `OpExecutionMode OriginUpperLeft` for a fragment entry point.
 pub fn emit_origin_upper_left(m: &mut ModuleBuilder, func: Id) {
     emit_exec_mode(m, func, &[EXEC_MODE_ORIGIN_UPPER_LEFT]);
+}
+
+/// Emits `OpExtInstImport` (e.g., `"GLSL.std.450"`) and returns its assigned [`Id`].
+pub fn emit_ext_inst_import(m: &mut ModuleBuilder, name: &str) -> Id {
+    let id = m.fresh_id();
+    let name_words = encode_string(name);
+    let mut ops = Vec::with_capacity(1 + name_words.len());
+    ops.push(id.0);
+    ops.extend_from_slice(&name_words);
+    push_inst(&mut m.ext_inst_imports, Op::ExtInstImport, &ops);
+    id
 }
 
 pub(crate) fn emit_extension(m: &mut ModuleBuilder, name: &str) {

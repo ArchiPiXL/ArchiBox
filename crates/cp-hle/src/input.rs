@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 
 /// Xbox `GameInput` `A` button bit (also `DualSense` Cross).
-pub const BTN_A: u32 = 1 << 0;
+pub const BTN_A: u32 = 1;
 /// Xbox `GameInput` `B` button bit (also `DualSense` Circle).
 pub const BTN_B: u32 = 1 << 1;
 /// Xbox `GameInput` `X` button bit (also `DualSense` Square).

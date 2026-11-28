@@ -12,7 +12,7 @@ pub(crate) const EXEC_MODE_LOCAL_SIZE: u32 = 17;
 /// Appends a SPIR-V instruction (`(word_count << 16) | opcode` + operands).
 pub(crate) fn push_inst(out: &mut Vec<u32>, op: Op, operands: &[u32]) {
     let word_count = u32::try_from(1 + operands.len()).unwrap_or(1);
-    out.push((word_count << 16) | u32::from(op as u16));
+    out.push((word_count << 16) + u32::from(op as u16));
     out.extend_from_slice(operands);
 }
 

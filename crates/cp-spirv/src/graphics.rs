@@ -1,14 +1,9 @@
 //! Pure SPIR-V 1.6 Graphics (`Vertex` + `Fragment`) and Mesh (`MeshEXT`) helpers.
 
-use crate::{Capability, ExecutionModel, Id, ModuleBuilder, Op, emit_origin_upper_left};
-
-const SC_INPUT: u32 = 1;
-const SC_OUTPUT: u32 = 3;
-const SC_PRIVATE: u32 = 6;
-const DEC_BUILTIN: u32 = 11;
-const DEC_LOCATION: u32 = 30;
-const BUILTIN_POSITION: u32 = 0;
-const BUILTIN_VERTEX_INDEX: u32 = 42;
+use crate::{
+    BuiltIn, Capability, Decoration, ExecutionModel, Id, ModuleBuilder, Op, StorageClass,
+    emit_origin_upper_left,
+};
 
 struct VsIds {
     void_ty: Id,
@@ -43,18 +38,18 @@ pub fn emit_fullscreen_triangle_vs() -> Vec<u32> {
     m.emit_type(Op::TypeVector, &[v4_ty.0, f32_ty.0, 4]);
     m.emit_type(Op::Constant, &[u32_ty.0, c3.0, 3]);
     m.emit_type(Op::TypeArray, &[arr_ty.0, v4_ty.0, c3.0]);
-    m.emit_type(Op::TypePointer, &[ptr_in_i32.0, SC_INPUT, i32_ty.0]);
-    m.emit_type(Op::TypePointer, &[ptr_out_v4.0, SC_OUTPUT, v4_ty.0]);
-    m.emit_type(Op::TypePointer, &[ptr_priv_arr.0, SC_PRIVATE, arr_ty.0]);
-    m.emit_type(Op::TypePointer, &[ptr_priv_v4.0, SC_PRIVATE, v4_ty.0]);
+    m.emit_type(Op::TypePointer, &[ptr_in_i32.0, StorageClass::Input as u32, i32_ty.0]);
+    m.emit_type(Op::TypePointer, &[ptr_out_v4.0, StorageClass::Output as u32, v4_ty.0]);
+    m.emit_type(Op::TypePointer, &[ptr_priv_arr.0, StorageClass::Private as u32, arr_ty.0]);
+    m.emit_type(Op::TypePointer, &[ptr_priv_v4.0, StorageClass::Private as u32, v4_ty.0]);
 
     let table_const = emit_triangle_table(&mut m, f32_ty, v4_ty, arr_ty);
     let table_var = m.fresh_id();
-    m.emit_type(Op::Variable, &[ptr_in_i32.0, vid_var.0, SC_INPUT]);
-    m.emit_type(Op::Variable, &[ptr_out_v4.0, pos_var.0, SC_OUTPUT]);
+    m.emit_type(Op::Variable, &[ptr_in_i32.0, vid_var.0, StorageClass::Input as u32]);
+    m.emit_type(Op::Variable, &[ptr_out_v4.0, pos_var.0, StorageClass::Output as u32]);
     m.emit_type(
         Op::Variable,
-        &[ptr_priv_arr.0, table_var.0, SC_PRIVATE, table_const.0],
+        &[ptr_priv_arr.0, table_var.0, StorageClass::Private as u32, table_const.0],
     );
     emit_vs_body(
         &mut m,
@@ -76,9 +71,12 @@ pub fn emit_fullscreen_triangle_vs() -> Vec<u32> {
 fn emit_vs_body(m: &mut ModuleBuilder, ids: &VsIds) {
     m.emit_annotation(
         Op::Decorate,
-        &[ids.vid_var.0, DEC_BUILTIN, BUILTIN_VERTEX_INDEX],
+        &[ids.vid_var.0, Decoration::BuiltIn as u32, BuiltIn::VertexIndex as u32],
     );
-    m.emit_annotation(Op::Decorate, &[ids.pos_var.0, DEC_BUILTIN, BUILTIN_POSITION]);
+    m.emit_annotation(
+        Op::Decorate,
+        &[ids.pos_var.0, Decoration::BuiltIn as u32, BuiltIn::Position as u32],
+    );
     m.entry_point(
         ExecutionModel::Vertex,
         ids.main_fn,
@@ -132,8 +130,8 @@ pub fn emit_solid_color_ps(rgba: [f32; 4]) -> Vec<u32> {
     m.emit_type(Op::TypeFunction, &[fn_ty.0, void_ty.0]);
     m.emit_type(Op::TypeFloat, &[f32_ty.0, 32]);
     m.emit_type(Op::TypeVector, &[v4_ty.0, f32_ty.0, 4]);
-    m.emit_type(Op::TypePointer, &[ptr_out_v4.0, SC_OUTPUT, v4_ty.0]);
-    m.emit_type(Op::Variable, &[ptr_out_v4.0, out_var.0, SC_OUTPUT]);
+    m.emit_type(Op::TypePointer, &[ptr_out_v4.0, StorageClass::Output as u32, v4_ty.0]);
+    m.emit_type(Op::Variable, &[ptr_out_v4.0, out_var.0, StorageClass::Output as u32]);
 
     let red = const_f32(&mut m, f32_ty, rgba[0]);
     let green = const_f32(&mut m, f32_ty, rgba[1]);
@@ -141,7 +139,7 @@ pub fn emit_solid_color_ps(rgba: [f32; 4]) -> Vec<u32> {
     let alpha = const_f32(&mut m, f32_ty, rgba[3]);
     let color = const_vec4(&mut m, v4_ty, [red, green, blue, alpha]);
 
-    m.emit_annotation(Op::Decorate, &[out_var.0, DEC_LOCATION, 0]);
+    m.emit_annotation(Op::Decorate, &[out_var.0, Decoration::Location as u32, 0]);
     m.entry_point(ExecutionModel::Fragment, main_fn, "main", &[out_var]);
     emit_origin_upper_left(&mut m, main_fn);
 

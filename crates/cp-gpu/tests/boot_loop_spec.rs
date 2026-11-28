@@ -3,8 +3,9 @@
 use cp_cache::SpirvCache;
 use cp_config::RuntimeConfig;
 use cp_gpu::GpuEngine;
-use cp_gpu::boot::{BootReport, run_boot_session};
+use cp_gpu::boot::{BootReport, BootRuntime, BootShaders, run_boot_session};
 use cp_hle::{HostBridge, VirtualFs, XMemArena};
+use cp_io::IoToken;
 use cp_patches::{BytePatch, PatchRegistry};
 use cp_spirv::graphics::{emit_fullscreen_triangle_vs, emit_solid_color_ps};
 use std::env;
@@ -66,9 +67,15 @@ fn boots_pe64_through_host_bridge_and_renders_frame_on_gpu() -> Result<(), Strin
     let gpu = GpuEngine::new(RuntimeConfig::linux_nvidia_ada_30g(), cache)
         .map_err(|e| e.to_string())?;
 
+    let io = IoToken::root();
     let vs = emit_fullscreen_triangle_vs();
     let ps = emit_solid_color_ps([0.2, 0.8, 0.4, 1.0]);
-    let report = run_boot_session(&mut pe_bytes, &mut bridge, &gpu, (&vs, &ps))?;
+    let mut runtime = BootRuntime {
+        io: &io,
+        bridge: &mut bridge,
+        gpu: &gpu,
+    };
+    let report = run_boot_session(&mut pe_bytes, &mut runtime, BootShaders { vs: &vs, ps: &ps })?;
 
     assert_eq!(
         report,
