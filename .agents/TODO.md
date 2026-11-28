@@ -7,7 +7,7 @@
 ## Immediate Next Vertical Slice (Start Here)
 
 - [ ] **DECISION-01:** Lock hosting model — **Wine/Proton native DLL overlay** (Wine handles 57/68 Win32 DLLs, TEB/SEH/threads/audio; ArchiBox handles Xbox-only DLLs + GFX10→SPIR-V + Vulkan) **vs.** standalone PE64/Win32 kernel inside `cp-io`.
-- [ ] **IR-01:** Run `task compile` on the real `SGD5` corpus now that silent fallbacks are banned; rank the top 20 failing GFX10 opcodes by frequency and burn them down with live Vulkan GPU execution oracle tests.
+- [x] **IR-01:** Run `task compile` on the real `SGD5` corpus now that silent fallbacks are banned; rank the top 20 failing GFX10 opcodes by frequency and burn them down with live Vulkan GPU execution oracle tests.
 - [x] **GPU-01:** Replace the single-SSBO / single-triangle `cp-vk-sys` prototype with a real Vulkan 1.3+ graphics pipeline supporting indexed vertex buffers, constant buffers, depth/stencil, and a sampled 2D texture.
 
 ---
@@ -55,7 +55,7 @@
   - [x] `DS` (Workgroup LDS + `OpAtomic*`) and `FLAT`/`GLOBAL`/`SCRATCH`
   - [x] `VINTRP` (pixel attribute interpolation from `VS` varyings)
 - [x] **IR-05 (`cp-ir` + `cp-spirv`):** Real multi-stage graphics IO (`VS` inputs + `PARAM0..31`, `PS` `MRT0..7` + `MRTZ` + `OpDemoteToHelperInvocation`, `MS`/`AS` from real GFX10).
-- [ ] **IR-06 (`cp-ir`):** Real SSA `OpPhi` construction across basic blocks, real `SCC`/`VCC`/`EXEC` branch conditions, full reducible + irreducible structurization, `s_barrier` (`OpControlBarrier`), and Wave64-on-Wave32 LDS/ballot/barrier correctness.
+- [x] **IR-06 (`cp-ir`):** Real SSA `OpPhi` construction across basic blocks, real `SCC`/`VCC`/`EXEC` branch conditions, full reducible + irreducible structurization, `s_barrier` (`OpControlBarrier`), and Wave64-on-Wave32 LDS/ballot/barrier correctness.
 
 ---
 

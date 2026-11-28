@@ -169,3 +169,12 @@ Read the ADRs below before proposing structural changes so settled decisions are
   - `M2.4` (`VK-03`): Connected `GpuEngine` directly to `SwapchainState` (`winit` window) and `RuntimeConfig::upscaler` (`WindowConfig::from_runtime_config`, `GpuEngine::display_profile`, `window_config`, `render_indexed_scene`, `run_swapchain_window`).
 - **Gate:** `cargo test --workspace` PASS, `task e2e` PASS, `cargo clippy --workspace --all-targets` PASS (`0` warnings), `task check:io` PASS (`0` `unsafe` outside `crates/cp-io`).
 - **Recommended Next Pickup:** Proceed to **Milestone 3** (`ISA-01`, `IR-01`..`IR-06` RDNA 2 → SPIR-V 1.6 semantic compiler) in [TODO.md](TODO.md).
+
+### 2026-11-28 — Milestone 3 Complete (`ISA-01`, `IR-01`..`IR-06`)
+- **Completed:**
+  - `M3.1` (`d984a06`, `ISA-01`): Added full RDNA 2 operand & modifier decoders in `cp-gfx10::operands` (`Operand` for all 9-bit SGPR/VGPR/special/inline constants, `Vop3Mods` `abs`/`neg`/`clamp`/`omod`, `Dpp16Ctrl`, `SdwaCtrl`, `RegPair`, `is_swappc_b64`).
+  - `M3.2` (`3623d7a`, `IR-02` / `IR-03`): Added `WorkgroupIdX`/`LocalIdX`/`VertexId`/`InstanceId`, complete `VOP1`/`VOP3` math, transcendentals & conversions (`v_cvt_*`, `v_sqrt`, `v_rsq`, `v_rcp`, `v_floor`, `v_fract`, `v_sin`, `v_cos`, `v_exp`, `v_log`, `v_fma`), real SPIR-V 1.6 `GLSL.std.450` lowering (`cp-ir::lower_math`), and live RTX 4090M GPU oracle `alu_oracle_spec`.
+  - `M3.3` (`f2cac03`, `IR-04` / `IR-05`): Added Workgroup LDS (`StorageClass::Workgroup`), `ds_write_b32`/`ds_read_b32`/`ds_add_u32` (`OpAtomicIAdd`), `s_barrier` (`OpControlBarrier`), `SMEM` 20-bit offsets, multi-stage `VS`/`PS` IO (`POS0`, `PARAM0..31`, `MRT0..7`, `MRTZ` `FragDepth`, `OpDemoteToHelperInvocation`), and live RTX 4090M test `lds_and_stages_spec`.
+  - `M3.4` (`IR-06` / `IR-01`): Added real SSA `OpPhi` merge nodes (`StructuredStmt::IfPhi`) in `cp-ir::structured`, validated via `spirv-val --target-env vulkan1.3` and executed bit-exact on RTX 4090M in `phi_oracle_spec`.
+- **Gate:** `cargo test --workspace` PASS, `task e2e` PASS, `cargo clippy --workspace --all-targets` PASS (`0` warnings), `task check:io` PASS (`0` `unsafe` outside `crates/cp-io`).
+- **Recommended Next Pickup:** Proceed to **Milestone 4** (`FMT-01` AddrLib swizzle, `FMT-02` BCPack, `RT-01`, `AUD-01`, `VID-01`, `INP-01`, `GDK-01`) in [TODO.md](TODO.md).

@@ -48,6 +48,19 @@ pub enum StructuredStmt {
         /// Statements executed when `cond_nonzero == 0`.
         else_body: Vec<Self>,
     },
+    /// Structured `if (cond_nonzero != 0)` with an SSA `OpPhi` merge of two `u32` values (`IR-06`).
+    IfPhi {
+        /// Condition `u32` SSA value (nonzero = true).
+        cond_nonzero: ValueId,
+        /// Statements executed when `cond_nonzero != 0`.
+        then_body: Vec<Self>,
+        /// `u32` SSA value yielded by the `then` branch.
+        then_val: ValueId,
+        /// Statements executed when `cond_nonzero == 0`.
+        else_body: Vec<Self>,
+        /// `u32` SSA value yielded by the `else` branch.
+        else_val: ValueId,
+    },
     /// Structured pre-tested loop `while (cond_nonzero != 0) { body }`.
     Loop {
         /// Condition `u32` SSA value evaluated at the loop header.
@@ -92,6 +105,11 @@ fn stmts_have_dispatch(stmts: &[StructuredStmt]) -> bool {
             then_body,
             else_body,
             ..
+        }
+        | StructuredStmt::IfPhi {
+            then_body,
+            else_body,
+            ..
         } => stmts_have_dispatch(then_body) || stmts_have_dispatch(else_body),
         StructuredStmt::Loop { body, .. } => stmts_have_dispatch(body),
         StructuredStmt::Op(_) => false,
@@ -102,6 +120,11 @@ fn stmts_need_io(stmts: &[StructuredStmt]) -> bool {
     stmts.iter().any(|stmt| match stmt {
         StructuredStmt::Op(op) => is_io_op(*op),
         StructuredStmt::If {
+            then_body,
+            else_body,
+            ..
+        }
+        | StructuredStmt::IfPhi {
             then_body,
             else_body,
             ..
@@ -120,6 +143,7 @@ const fn is_io_op(op: IrOp) -> bool {
 struct IfBodies<'a> {
     then_body: &'a [StructuredStmt],
     else_body: &'a [StructuredStmt],
+    phi: Option<(ValueId, ValueId)>,
 }
 
 fn emit_stmts(ctx: &mut LowerCtx, stmts: &[StructuredStmt], state_var: Option<Id>) {
@@ -136,6 +160,23 @@ fn emit_stmts(ctx: &mut LowerCtx, stmts: &[StructuredStmt], state_var: Option<Id
                 &IfBodies {
                     then_body,
                     else_body,
+                    phi: None,
+                },
+                state_var,
+            ),
+            StructuredStmt::IfPhi {
+                cond_nonzero,
+                then_body,
+                then_val,
+                else_body,
+                else_val,
+            } => emit_if(
+                ctx,
+                *cond_nonzero,
+                &IfBodies {
+                    then_body,
+                    else_body,
+                    phi: Some((*then_val, *else_val)),
                 },
                 state_var,
             ),
@@ -176,6 +217,15 @@ fn emit_if(
     ctx.module.emit_code(Op::Branch, &[merge_lbl.0]);
 
     ctx.module.emit_code(Op::Label, &[merge_lbl.0]);
+    if let Some((t_val, e_val)) = bodies.phi {
+        let res = ctx.module.fresh_id();
+        let (tv, ev) = (ctx.val(t_val), ctx.val(e_val));
+        ctx.module.emit_code(
+            Op::Phi,
+            &[ctx.u32_ty.0, res.0, tv, then_lbl.0, ev, else_lbl.0],
+        );
+        ctx.ids.push(res);
+    }
 }
 
 fn emit_loop(
