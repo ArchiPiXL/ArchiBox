@@ -100,6 +100,11 @@ impl ModuleBuilder {
         );
     }
 
+    /// Declares a generic `OpExecutionMode` (e.g. `DepthReplacing`) on `func`.
+    pub fn execution_mode(&mut self, func: Id, mode: u32) {
+        push_inst(&mut self.exec_modes, Op::ExecutionMode, &[func.0, mode]);
+    }
+
     /// Emits an annotation instruction (`OpDecorate` / `OpMemberDecorate`).
     pub fn emit_annotation(&mut self, op: Op, operands: &[u32]) {
         push_inst(&mut self.annotations, op, operands);

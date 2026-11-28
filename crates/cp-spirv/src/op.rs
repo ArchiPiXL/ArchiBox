@@ -14,6 +14,8 @@ pub enum Capability {
     GroupNonUniformShuffle = 65,
     /// `SPV_EXT_mesh_shader` capability (`MeshShadingEXT`).
     MeshShadingExt = 5283,
+    /// `DemoteToHelperInvocation` capability (SPIR-V 1.6 / Vulkan 1.3 core).
+    DemoteToHelperInvocation = 5379,
 }
 
 /// SPIR-V execution model for `OpEntryPoint`.

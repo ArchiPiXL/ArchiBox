@@ -63,6 +63,9 @@ fn remap_op(op: IrOp, map: &[ValueId]) -> IrOp {
     match op {
         IrOp::LoadU32(idx) => IrOp::LoadU32(r(idx)),
         IrOp::StoreU32(idx, val) => IrOp::StoreU32(r(idx), r(val)),
+        IrOp::LdsLoad(idx) => IrOp::LdsLoad(r(idx)),
+        IrOp::LdsStore(idx, val) => IrOp::LdsStore(r(idx), r(val)),
+        IrOp::LdsAtomicAdd(idx, val) => IrOp::LdsAtomicAdd(r(idx), r(val)),
         IrOp::BitcastF32(v) => IrOp::BitcastF32(r(v)),
         IrOp::BitcastU32(v) => IrOp::BitcastU32(r(v)),
         IrOp::Export { target, vals } => IrOp::Export {

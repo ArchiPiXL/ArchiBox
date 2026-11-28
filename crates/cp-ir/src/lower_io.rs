@@ -9,10 +9,17 @@ pub(crate) struct BindingIds {
     pub(crate) local_id_var: Id,
     pub(crate) ptr_ssbo_u32: Id,
     pub(crate) ssbo_var: Id,
+    pub(crate) ptr_wg_u32: Option<Id>,
+    pub(crate) lds_var: Option<Id>,
     pub(crate) const_zero: Id,
 }
 
-pub(crate) fn declare_io(module: &mut ModuleBuilder, u32_ty: Id, const_zero: Id) -> BindingIds {
+pub(crate) fn declare_io(
+    module: &mut ModuleBuilder,
+    u32_ty: Id,
+    const_zero: Id,
+    needs_lds: bool,
+) -> BindingIds {
     let v3u32_ty = module.fresh_id();
     let ptr_in_v3 = module.fresh_id();
     let global_id_var = module.fresh_id();
@@ -57,6 +64,23 @@ pub(crate) fn declare_io(module: &mut ModuleBuilder, u32_ty: Id, const_zero: Id)
     module.emit_type(Op::TypePointer, &[ptr_ssbo_u32.0, ssbo_sc, u32_ty.0]);
     module.emit_type(Op::Variable, &[ptr_ssbo_struct.0, ssbo_var.0, ssbo_sc]);
 
+    let (ptr_wg_u32, lds_var) = if needs_lds {
+        let wg_sc = StorageClass::Workgroup as u32;
+        let len_id = module.fresh_id();
+        let lds_arr_ty = module.fresh_id();
+        let ptr_wg_arr = module.fresh_id();
+        let ptr_wg_elem = module.fresh_id();
+        let lds_v = module.fresh_id();
+        module.emit_type(Op::Constant, &[u32_ty.0, len_id.0, 1024]);
+        module.emit_type(Op::TypeArray, &[lds_arr_ty.0, u32_ty.0, len_id.0]);
+        module.emit_type(Op::TypePointer, &[ptr_wg_arr.0, wg_sc, lds_arr_ty.0]);
+        module.emit_type(Op::TypePointer, &[ptr_wg_elem.0, wg_sc, u32_ty.0]);
+        module.emit_type(Op::Variable, &[ptr_wg_arr.0, lds_v.0, wg_sc]);
+        (Some(ptr_wg_elem), Some(lds_v))
+    } else {
+        (None, None)
+    };
+
     BindingIds {
         v3u32_ty,
         global_id_var,
@@ -64,6 +88,8 @@ pub(crate) fn declare_io(module: &mut ModuleBuilder, u32_ty: Id, const_zero: Id)
         local_id_var,
         ptr_ssbo_u32,
         ssbo_var,
+        ptr_wg_u32,
+        lds_var,
         const_zero,
     }
 }

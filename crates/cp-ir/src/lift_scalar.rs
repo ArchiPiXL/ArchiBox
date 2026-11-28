@@ -98,7 +98,11 @@ pub(crate) fn lift_sopk(state: &mut LiftState, inst: &Instruction) -> Result<(),
 
 pub(crate) fn lift_sopp(state: &mut LiftState, inst: &Instruction) -> Result<(), IrError> {
     match inst.opcode {
-        0x00 | 0x0A | 0x0C => Ok(()),
+        0x00 | 0x0C => Ok(()),
+        0x0A => {
+            state.push(IrOp::Barrier);
+            Ok(())
+        }
         0x01 | 0x1B | 0x1E | 0x1F => {
             state.push(IrOp::Return);
             Ok(())

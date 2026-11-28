@@ -10,6 +10,7 @@ pub(crate) fn lift_mem(state: &mut LiftState, inst: &Instruction) -> Result<(), 
     match inst.encoding {
         Encoding::Smem => lift_smem(state, inst),
         Encoding::Mubuf | Encoding::Mtbuf => lift_buf(state, inst),
+        Encoding::Ds => lift_ds(state, inst)?,
         Encoding::Exp => lift_exp(state, inst),
         Encoding::Mimg => {
             return Err(IrError {
@@ -17,10 +18,10 @@ pub(crate) fn lift_mem(state: &mut LiftState, inst: &Instruction) -> Result<(), 
                 reason: "unsupported MIMG texture/BVH opcode",
             });
         }
-        Encoding::Ds | Encoding::Flat | Encoding::Global | Encoding::Scratch => {
+        Encoding::Flat | Encoding::Global | Encoding::Scratch => {
             return Err(IrError {
                 offset: inst.offset,
-                reason: "unsupported LDS/FLAT/GLOBAL/SCRATCH memory opcode",
+                reason: "unsupported FLAT/GLOBAL/SCRATCH memory opcode",
             });
         }
         Encoding::Vintrp => {
@@ -39,11 +40,53 @@ pub(crate) fn lift_mem(state: &mut LiftState, inst: &Instruction) -> Result<(), 
     Ok(())
 }
 
+fn lift_ds(state: &mut LiftState, inst: &Instruction) -> Result<(), IrError> {
+    let w0 = inst.words()[0];
+    let w1 = inst.words()[1];
+    let offset0 = (w0 & 0xFF) >> 2;
+    let vaddr = (w1 & 0xFF) as u8;
+    let vdata0 = ((w1 >> 8) & 0xFF) as u8;
+    let vdst = ((w1 >> 24) & 0xFF) as u8;
+    let base_idx = state.read_vgpr(vaddr, false);
+    let idx = if offset0 == 0 {
+        base_idx
+    } else {
+        let off = state.push(IrOp::ConstU32(offset0));
+        state.push(IrOp::IAdd(base_idx, off))
+    };
+    match inst.opcode {
+        0x0D => {
+            let val = state.read_vgpr(vdata0, false);
+            state.push(IrOp::LdsStore(idx, val));
+        }
+        0x36 => {
+            let val = state.push(IrOp::LdsLoad(idx));
+            state.write_vgpr(vdst, val, false);
+        }
+        0x00 | 0x20 => {
+            let val = state.read_vgpr(vdata0, false);
+            let prev = state.push(IrOp::LdsAtomicAdd(idx, val));
+            if inst.opcode == 0x20 {
+                state.write_vgpr(vdst, prev, false);
+            }
+        }
+        _ => {
+            return Err(IrError {
+                offset: inst.offset,
+                reason: "unsupported DS opcode",
+            });
+        }
+    }
+    Ok(())
+}
+
 fn lift_smem(state: &mut LiftState, inst: &Instruction) {
     let w0 = inst.words()[0];
+    let w1 = inst.words().get(1).copied().unwrap_or(0);
     let sdst = ((w0 >> 6) & 0x7F) as u8;
     let is_store = matches!(inst.opcode, 0x10..=0x1A);
-    let idx = state.push(IrOp::ConstU32(0));
+    let dword_off = (w1 & 0x000F_FFFF) >> 2;
+    let idx = state.push(IrOp::ConstU32(dword_off));
     if is_store {
         let val = state.read_sgpr(sdst, false);
         state.push(IrOp::StoreU32(idx, val));

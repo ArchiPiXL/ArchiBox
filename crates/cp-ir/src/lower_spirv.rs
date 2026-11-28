@@ -19,13 +19,14 @@ pub(crate) struct LowerCtx {
 
 impl LowerCtx {
     pub(crate) fn new_with_io(local_size: [u32; 3], needs_io: bool) -> Self {
-        Self::new_with_caps(local_size, needs_io, false)
+        Self::new_with_caps(local_size, needs_io, false, false)
     }
 
     pub(crate) fn new_with_caps(
         local_size: [u32; 3],
         needs_io: bool,
         needs_shuffle: bool,
+        needs_lds: bool,
     ) -> Self {
         let mut module = ModuleBuilder::new();
         module.capability(Capability::Shader);
@@ -49,10 +50,13 @@ impl LowerCtx {
         module.emit_type(Op::TypeInt, &[u32_ty.0, 32, 0]);
         module.emit_type(Op::Constant, &[u32_ty.0, const_u32_zero.0, 0]);
 
-        let bindings = needs_io.then(|| declare_io(&mut module, u32_ty, const_u32_zero));
-        let interface: Vec<Id> = bindings.as_ref().map_or_else(Vec::new, |b| {
+        let bindings = needs_io.then(|| declare_io(&mut module, u32_ty, const_u32_zero, needs_lds));
+        let mut interface: Vec<Id> = bindings.as_ref().map_or_else(Vec::new, |b| {
             vec![b.global_id_var, b.workgroup_id_var, b.local_id_var, b.ssbo_var]
         });
+        if let Some(lds) = bindings.as_ref().and_then(|b| b.lds_var) {
+            interface.push(lds);
+        }
 
         module.entry_point(ExecutionModel::GlCompute, main_fn, "main", &interface);
         module.local_size(main_fn, local_size);
@@ -125,6 +129,17 @@ impl LowerCtx {
         let idx_id = self.val(idx);
         self.module
             .emit_code(Op::AccessChain, &[ptr_ty, ptr.0, var, zero, idx_id]);
+        Some(ptr)
+    }
+
+    pub(crate) fn emit_lds_ptr(&mut self, idx: ValueId) -> Option<Id> {
+        let b = self.bindings.as_ref()?;
+        let ptr_ty = b.ptr_wg_u32?.0;
+        let var = b.lds_var?.0;
+        let ptr = self.module.fresh_id();
+        let idx_id = self.val(idx);
+        self.module
+            .emit_code(Op::AccessChain, &[ptr_ty, ptr.0, var, idx_id]);
         Some(ptr)
     }
 
@@ -228,17 +243,28 @@ fn emit_store_u32(ctx: &mut LowerCtx, idx: ValueId, val: ValueId) -> Id {
 /// Compiles a pure [`IrProgram`] into a SPIR-V 1.6 binary word stream.
 #[must_use]
 pub fn emit_spirv(program: &IrProgram) -> Vec<u32> {
-    let needs_io = program.ops.iter().any(|op| {
+    let needs_lds = program.ops.iter().any(|op| {
         matches!(
             op,
-            IrOp::LaneId | IrOp::WorkgroupIdX | IrOp::LocalIdX | IrOp::LoadU32(_) | IrOp::StoreU32(_, _)
+            IrOp::LdsLoad(_) | IrOp::LdsStore(_, _) | IrOp::LdsAtomicAdd(_, _)
         )
     });
+    let needs_io = needs_lds
+        || program.ops.iter().any(|op| {
+            matches!(
+                op,
+                IrOp::LaneId
+                    | IrOp::WorkgroupIdX
+                    | IrOp::LocalIdX
+                    | IrOp::LoadU32(_)
+                    | IrOp::StoreU32(_, _)
+            )
+        });
     let needs_shuffle = program
         .ops
         .iter()
         .any(|op| matches!(op, IrOp::PermLane16(_, _)));
-    let mut ctx = LowerCtx::new_with_caps(program.local_size, needs_io, needs_shuffle);
+    let mut ctx = LowerCtx::new_with_caps(program.local_size, needs_io, needs_shuffle, needs_lds);
     for &op in &program.ops {
         if op == IrOp::Return {
             ctx.emit_nop_slot();

@@ -50,6 +50,16 @@ pub enum IrOp {
     LoadU32(ValueId),
     /// Store `u32` value (`1`) into storage buffer binding 0 at index (`0`).
     StoreU32(ValueId, ValueId),
+    /// Load `u32` from Workgroup LDS (`shared u32 lds[1024]`) at dword index `ValueId`.
+    LdsLoad(ValueId),
+    /// Store `u32` value (`1`) into Workgroup LDS at dword index (`0`).
+    LdsStore(ValueId, ValueId),
+    /// Atomic `u32` add (`OpAtomicIAdd`) in Workgroup LDS at dword index (`0`).
+    LdsAtomicAdd(ValueId, ValueId),
+    /// Workgroup execution + memory barrier (`s_barrier` -> `OpControlBarrier`).
+    Barrier,
+    /// Pixel shader helper-lane demotion (`OpDemoteToHelperInvocation`).
+    Demote,
     /// Reinterpret `u32` bits as `f32`.
     BitcastF32(ValueId),
     /// Reinterpret `f32` bits as `u32`.

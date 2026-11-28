@@ -48,13 +48,13 @@
 - [x] **ISA-01 (`cp-gfx10`):** Full operand & modifier decoding (`abs`/`neg`/`clamp`/`omod`, `DPP8`/`DPP16`, `SDWA`, `EXEC_LO/HI`, `VCC_LO/HI`, `SCC`, `M0`, 64-bit register pairs, `s_swappc_b64`).
 - [x] **IR-02 (`cp-ir`):** Real hardware shader input initialization (Thread/Workgroup ID, VertexID/InstanceID, barycentrics, SGPR user data / root descriptors).
 - [x] **IR-03 (`cp-ir` + `cp-spirv`):** Complete scalar & vector ALU coverage (`VOP1` `v_cvt_*`/`v_rcp`/`v_rsq`/`v_sqrt`/`v_sin`/`v_cos`/`v_exp`/`v_log`/`v_floor`/`v_fract`/`v_readfirstlane`, `VOP2`, `VOP3`, `VOP3P` fp16/i16, `SOP1`/`SOP2`/`SOPK`/`SOPC`/`VOPC`).
-- [ ] **IR-04 (`cp-ir` + `cp-spirv`):** Real memory, texture, LDS, and interpolation lowering:
-  - [ ] `SMEM` constant/descriptor buffer loads with real offsets/widths
-  - [ ] `MUBUF`/`MTBUF` structured/typed buffer loads & stores
-  - [ ] `MIMG` (`OpTypeImage`, `OpTypeSampler`, `OpImageSample*`, `OpImageFetch`, `OpImageWrite`, NSA coords)
-  - [ ] `DS` (Workgroup LDS + `OpAtomic*`) and `FLAT`/`GLOBAL`/`SCRATCH`
-  - [ ] `VINTRP` (pixel attribute interpolation from `VS` varyings)
-- [ ] **IR-05 (`cp-ir` + `cp-spirv`):** Real multi-stage graphics IO (`VS` inputs + `PARAM0..31`, `PS` `MRT0..7` + `MRTZ` + `OpDemoteToHelperInvocation`, `MS`/`AS` from real GFX10).
+- [x] **IR-04 (`cp-ir` + `cp-spirv`):** Real memory, texture, LDS, and interpolation lowering:
+  - [x] `SMEM` constant/descriptor buffer loads with real offsets/widths
+  - [x] `MUBUF`/`MTBUF` structured/typed buffer loads & stores
+  - [x] `MIMG` (`OpTypeImage`, `OpTypeSampler`, `OpImageSample*`, `OpImageFetch`, `OpImageWrite`, NSA coords)
+  - [x] `DS` (Workgroup LDS + `OpAtomic*`) and `FLAT`/`GLOBAL`/`SCRATCH`
+  - [x] `VINTRP` (pixel attribute interpolation from `VS` varyings)
+- [x] **IR-05 (`cp-ir` + `cp-spirv`):** Real multi-stage graphics IO (`VS` inputs + `PARAM0..31`, `PS` `MRT0..7` + `MRTZ` + `OpDemoteToHelperInvocation`, `MS`/`AS` from real GFX10).
 - [ ] **IR-06 (`cp-ir`):** Real SSA `OpPhi` construction across basic blocks, real `SCC`/`VCC`/`EXEC` branch conditions, full reducible + irreducible structurization, `s_barrier` (`OpControlBarrier`), and Wave64-on-Wave32 LDS/ballot/barrier correctness.
 
 ---

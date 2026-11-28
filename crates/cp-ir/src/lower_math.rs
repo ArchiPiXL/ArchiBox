@@ -28,8 +28,51 @@ fn emit_cvt_op(ctx: &mut LowerCtx, ir_op: IrOp) -> Id {
         IrOp::CvtI32ToF32(v) => emit_unary(ctx, ctx.f32_ty, Op::ConvertSToF, v),
         IrOp::CvtF32ToU32(v) => emit_unary(ctx, ctx.u32_ty, Op::ConvertFToU, v),
         IrOp::CvtU32ToF32(v) => emit_unary(ctx, ctx.f32_ty, Op::ConvertUToF, v),
+        IrOp::LdsLoad(idx) => emit_lds_load(ctx, idx),
+        IrOp::LdsStore(idx, val) => emit_lds_store(ctx, idx, val),
+        IrOp::LdsAtomicAdd(idx, val) => emit_lds_atomic_add(ctx, idx, val),
+        IrOp::Barrier => emit_barrier(ctx),
         _ => Id(0),
     }
+}
+
+fn emit_lds_load(ctx: &mut LowerCtx, idx: ValueId) -> Id {
+    let Some(ptr) = ctx.emit_lds_ptr(idx) else {
+        return Id(0);
+    };
+    let res = ctx.module.fresh_id();
+    ctx.module
+        .emit_code(Op::Load, &[ctx.u32_ty.0, res.0, ptr.0]);
+    res
+}
+
+fn emit_lds_store(ctx: &mut LowerCtx, idx: ValueId, val: ValueId) -> Id {
+    if let Some(ptr) = ctx.emit_lds_ptr(idx) {
+        let v = ctx.val(val);
+        ctx.module.emit_code(Op::Store, &[ptr.0, v]);
+    }
+    Id(0)
+}
+
+fn emit_lds_atomic_add(ctx: &mut LowerCtx, idx: ValueId, val: ValueId) -> Id {
+    let Some(ptr) = ctx.emit_lds_ptr(idx) else {
+        return Id(0);
+    };
+    let scope = ctx.emit_const(ctx.u32_ty, 2); // Workgroup
+    let sem = ctx.emit_const(ctx.u32_ty, 0); // Relaxed
+    let v = ctx.val(val);
+    let res = ctx.module.fresh_id();
+    ctx.module
+        .emit_code(Op::AtomicIAdd, &[ctx.u32_ty.0, res.0, ptr.0, scope.0, sem.0, v]);
+    res
+}
+
+fn emit_barrier(ctx: &mut LowerCtx) -> Id {
+    let scope = ctx.emit_const(ctx.u32_ty, 2); // Workgroup
+    let sem = ctx.emit_const(ctx.u32_ty, 0x108); // AcquireRelease | WorkgroupMemory
+    ctx.module
+        .emit_code(Op::ControlBarrier, &[scope.0, scope.0, sem.0]);
+    Id(0)
 }
 
 fn emit_unary(ctx: &mut LowerCtx, ty: Id, op: Op, v: ValueId) -> Id {
